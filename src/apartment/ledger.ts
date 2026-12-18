@@ -1,21 +1,19 @@
 import { z } from "zod";
 
-export const people = ["Dana", "Cory"] as const;
+import {
+  discrepancies, people, person, planSchema, propose, required, rules, shareOf,
+  type Brief, type Person, type Plan, type Rule,
+} from "./split";
+export { people, required, rules, shareOf, type Person, type Rule };
 export const categories = ["Groceries", "Housing", "Utilities", "Dining", "School", "Other"] as const;
 export const months = ["September", "October", "November", "December"] as const;
 export const firstDay = "2026-09-01";
 export const lastDay = "2026-12-18";
 export const periodKeys = ["2026-09", "2026-10", "2026-11", "2026-12"] as const;
+export type Period = Month | "2026";
 export type Month = (typeof periodKeys)[number];
-export const rules = {
-  own: "Each roommate approves their own share.",
-  every: "Each roommate approves both shares.",
-} as const;
-export type Person = (typeof people)[number];
 export type Category = (typeof categories)[number];
-export type Rule = keyof typeof rules;
 
-const person = z.enum(people);
 export const inputSchema = z.object({
   title: z.string().trim().min(1).max(60),
   date: z.string().date().min(10).refine(day => day >= firstDay && day <= lastDay),
@@ -34,15 +32,15 @@ const sequence = z.number().int().nonnegative();
 const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("budget"), month: z.enum(periodKeys), cents: z.number().int().min(1).max(9999999) }),
   z.object({ type: z.literal("add"), expense: inputSchema }),
-  z.object({ type: z.literal("draft"), id: z.string(), rule: z.enum(["own", "every"]) }),
+  z.object({ type: z.literal("draft"), id: z.string(), rule: z.enum(["own", "every"]), plan: planSchema.optional() }),
   z.object({ type: z.literal("approval"), draft: sequence, by: person, share: person, approved: z.boolean() }),
   z.object({ type: z.literal("cancel"), draft: sequence }),
   z.object({ type: z.literal("record"), draft: sequence }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
 type Approval = { by: Person; share: Person; approved: boolean };
-export type Draft = { id: string; number: number; rule: Rule; approvals: Approval[] };
-type Step = { title: string; detail: string; id: string; change: number };
+export type Draft = { id: string; number: number; rule: Rule; approvals: Approval[]; plan: Plan };
+type Step = { title: string; detail: string; id: string; change: number; plan?: Plan };
 export type Ledger = {
   expenses: Expense[];
   budgets: Record<Month, number>;
@@ -72,12 +70,6 @@ export function other(who: Person): Person {
   return who === "Dana" ? "Cory" : "Dana";
 }
 
-// When a bill is odd, the person who paid absorbs the extra cent.
-export function shareOf(expense: Expense, who: Person) {
-  if (expense.kind === "personal") return who === expense.payer ? expense.cents : 0;
-  return Math.floor(expense.cents / 2) + (who === expense.payer ? expense.cents % 2 : 0);
-}
-
 export function totals(expenses: Expense[]) {
   let shared = 0, paid = 0, share = 0, personal = 0;
   for (const item of expenses) {
@@ -99,10 +91,21 @@ export function inPeriod(expenses: Expense[], period: string) {
   return expenses.filter(item => item.date.startsWith(period));
 }
 
-export function required(rule: Rule): Approval[] {
-  return people.flatMap(by => people
-    .filter(share => rule === "every" || share === by)
-    .map(share => ({ by, share, approved: false })));
+export function periodLabel(period: Period) {
+  return period === "2026" ? "Fall semester" : months[periodKeys.indexOf(period)] + " 2026";
+}
+
+export function budgetFor(budgets: Ledger["budgets"], period: Period) {
+  return period === "2026" ? Object.values(budgets).reduce((n, x) => n + x, 0) : budgets[period];
+}
+
+export function splitBrief(ledger: Ledger, bill: Expense, rule: Rule): Brief {
+  const month = bill.date.slice(0, 7) as Month;
+  return {
+    ticket: { id: bill.id, revision: ledger.actions.length, rule, payer: bill.payer, cents: bill.cents },
+    recorded: totals(inPeriod(ledger.expenses, month)).shared,
+    limit: ledger.budgets[month],
+  };
 }
 
 export function ready(draft: Draft) {
@@ -150,10 +153,10 @@ export function initialLedger(): Ledger {
 export function apply(ledger: Ledger, action: Action): Ledger {
   let { draft, expenses, budgets } = ledger;
   const number = ledger.actions.length;
-  function next(id: string, title: string, detail: string, change = 0): Ledger {
+  function next(id: string, title: string, detail: string, change = 0, plan?: Plan): Ledger {
     return {
       expenses, draft, budgets, actions: [...ledger.actions, action],
-      steps: [...ledger.steps, { title, detail, id, change }],
+      steps: [...ledger.steps, { title, detail, id, change, plan }],
     };
   }
   if (action.type === "budget") {
@@ -174,9 +177,14 @@ export function apply(ledger: Ledger, action: Action): Ledger {
   if (action.type === "draft") {
     const bill = expenses.find(item => item.id === action.id && item.kind === "pending");
     if (draft || !bill) return ledger;
-    draft = { id: bill.id, number, rule: action.rule, approvals: required(action.rule) };
-    return next(bill.id, "Buddy prepared a split", rules[action.rule] +
-      " Dana’s share is " + money(shareOf(bill, "Dana")) + " and Cory’s is " + money(shareOf(bill, "Cory")) + ".");
+    const brief = splitBrief(ledger, bill, action.rule);
+    // Histories saved before team mode contain just the id and rule.
+    const result = planSchema.safeParse(action.plan ?? propose(brief, "solo"));
+    if (!result.success || discrepancies(brief, result.data).length) return ledger;
+    const plan = result.data;
+    draft = { id: bill.id, number, rule: action.rule, approvals: required(action.rule), plan };
+    return next(bill.id, plan.mode === "team" ? "Team reviewed the split" : "Buddy prepared a split", rules[action.rule] +
+      " Dana’s share is " + money(plan.shares.Dana) + " and Cory’s is " + money(plan.shares.Cory) + ".", 0, plan);
   }
   if (!draft || draft.number !== action.draft) return ledger;
   const id = draft.id;

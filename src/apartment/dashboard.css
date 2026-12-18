@@ -285,3 +285,17 @@ body:has(.apartment) { margin: 0; background: #f6f6fb; }
 .apartment .budget .lucide { height: 14px; }
 .apartment .budget:has(.error) progress::-webkit-progress-value { background: #c56440; }
 @media (max-width: 880px) { .apartment .budget { order: 4; } }
+.apartment .mode-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px; background: #f0eff7; border-radius: 12px; }
+.apartment .mode-picker button { min-height: 37px; font-size: 13px; color: var(--muted); gap: 6px; }
+.apartment .mode-picker button[aria-pressed=true] { background: white; color: var(--accent); box-shadow: 0 1px 4px #30205f1a; }
+.apartment .mode-picker .lucide { width: 16px; }
+.apartment .plan-review { background: #f9f8ff; border: 1px solid #e4def9; border-radius: 12px; }
+.apartment .plan-review summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; list-style: none; }
+.apartment .plan-review summary::-webkit-details-marker { display: none; }
+.apartment .plan-review summary .small { display: block; font-weight: 470; color: var(--ink); }
+.apartment .plan-review summary svg:last-child { margin-left: auto; }
+.apartment .plan-review[open] summary svg:last-child { transform: rotate(180deg); }
+.apartment .plan-details { display: grid; gap: 12px; padding: 3px 15px 15px; color: #4a4561; }
+.apartment .plan-details p { padding-left: 13px; border-left: 2px solid #d9d2fd; }
+.apartment .plan-details strong { display: block; color: var(--ink); }
+.apartment .replay-detail .plan-review { margin-top: 15px; background: white; }

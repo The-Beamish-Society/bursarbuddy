@@ -8,7 +8,7 @@ import {
 import { Avatar, Brand } from "./Art";
 import { About, AddExpense, Dialog, EditBudget, ExpenseDialog } from "./Dialogs";
 import { Assistant, Budget, ExpenseList, OverviewCard, Replay, Roommates } from "./Views";
-import { apply, initialLedger, inPeriod, months, periodKeys, restore, storageKey, type Action, type Expense, type Month } from "./ledger";
+import { apply, initialLedger, inPeriod, months, periodKeys, periodLabel, restore, storageKey, type Action, type Expense, type Month } from "./ledger";
 import "./dashboard.css";
 
 const navigation = { Overview: LayoutGrid, Expenses: ReceiptText, Roommates: UsersRound, Replay: History };
@@ -90,7 +90,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
     show("Overview");
     setNotice("Demo reset");
   }
-  const periodName = period === "2026" ? "Fall semester" : months[Number(period.slice(-2)) - 9] + " 2026";
+  const periodName = periodLabel(period);
   return <div className="apartment">
     <header className="site-header">
       <div className="container toolbar">
@@ -163,7 +163,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
           <button className="primary" onClick={reset}>Reset demo</button></footer>
       </div>
     </Dialog>}
-    {selected && <ExpenseDialog key={selected.id} expense={selected} draft={ledger.draft}
+    {selected && <ExpenseDialog key={selected.id} expense={selected} ledger={ledger}
       dispatch={dispatch} close={close} resume={() => setModal({ expense: ledger.draft!.id })}
       replay={ledger.steps.some(s => s.id === selected.id)
         ? () => show("Replay", ledger.steps.map(s => s.id).lastIndexOf(selected.id)) : undefined}/>}

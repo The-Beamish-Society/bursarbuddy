@@ -4,9 +4,10 @@ import {
   House, Package, Pencil, Pizza, Search, ShoppingBasket, Wifi, Zap,
 } from "lucide-react";
 import { ApartmentArt, Avatar, Buddy } from "./Art";
+import { PlanReview } from "./PlanReview";
 import { Shares } from "./Dialogs";
 import {
-  balanceText, categories, dayLabel, money, months, people, periodKeys, shareOf, totals,
+  balanceText, budgetFor, categories, dayLabel, money, months, people, periodKeys, shareOf, totals,
   type Expense, type Ledger, type Month,
 } from "./ledger";
 
@@ -68,7 +69,7 @@ export function ExpenseList({ expenses, draftId, open, seeAll }: {
 export function Budget({ period, budgets, expenses, edit }: {
   period: Month | "2026"; budgets: Ledger["budgets"]; expenses: Expense[]; edit: () => void;
 }) {
-  const limit = period === "2026" ? Object.values(budgets).reduce((n,x) => n+x, 0) : budgets[period];
+  const limit = budgetFor(budgets, period);
   const spent = totals(expenses).shared;
   const difference = limit - spent;
   return <section className="panel budget">
@@ -196,6 +197,7 @@ export function Replay({ ledger, back, start }: { ledger: Ledger; back: () => vo
     <div className="replay-detail" aria-live="polite">
       <p className="muted small">{subject}</p>
       <h3>{step.title}</h3><p>{step.detail}</p>
+      {step.plan && expense && <PlanReview plan={step.plan} date={expense.date} expanded/>}
       <div className="impact">
         <span className="muted small">Semester shared spending</span>
         <strong>{money(after - step.change)} <ArrowRight/> {money(after)}</strong>

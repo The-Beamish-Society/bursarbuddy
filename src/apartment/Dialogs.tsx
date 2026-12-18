@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronRight, History, RotateCcw, X } from "lucide-react";
 import { Avatar } from "./Art";
+import { ModePicker, PlanReview, marginText } from "./PlanReview";
+import { discrepancies, propose, type Mode } from "./split";
 import {
   categories, compareApprovals, dayLabel, firstDay, inputSchema, lastDay, money, other, parseCents, people,
-  ready, rules, shareOf, type Action, type Draft, type Expense, type Rule,
+  ready, rules, shareOf, splitBrief, type Action, type Expense, type Ledger, type Rule,
 } from "./ledger";
 
 export function Dialog({ title, children, close }: {
@@ -99,13 +101,18 @@ export function Shares({ expense }: { expense: Expense }) {
   </div>;
 }
 
-export function ExpenseDialog({ expense, draft, dispatch, close, resume, replay }: {
-  expense: Expense; draft: Draft | null; dispatch: (action: Action) => void;
+export function ExpenseDialog({ expense, ledger, dispatch, close, resume, replay }: {
+  expense: Expense; ledger: Ledger; dispatch: (action: Action) => void;
   close: () => void; resume: () => void; replay?: () => void;
 }) {
+  const { draft } = ledger;
+  const [mode, setMode] = useState<Mode>("solo");
   const [rule, setRule] = useState<Rule>("own");
   const active = draft?.id === expense.id ? draft : null;
   const pending = expense.kind === "pending";
+  const brief = splitBrief(ledger, expense, active?.rule ?? rule);
+  const plan = propose(brief, mode);
+  const issues = discrepancies(brief, plan);
   const count = active?.approvals.filter(a => a.approved).length ?? 0;
   return <Dialog title={active ? "Review approvals" : pending ? "Review split" : "Expense details"} close={close}>
     <div className="stack">
@@ -120,6 +127,7 @@ export function ExpenseDialog({ expense, draft, dispatch, close, resume, replay 
         <p>Recorded in Apartment 4B. {other(expense.payer)} owes {expense.payer} {money(shareOf(expense, other(expense.payer)))} for this bill.</p>}
       {!pending && replay && <button className="secondary" onClick={replay}><History/> Replay decision</button>}
       {pending && !draft && <>
+        <ModePicker mode={mode} choose={setMode}/>
         <fieldset>
           <legend>Choose an approval rule</legend>
           {(["own","every"] as const).map(value => <label className="choice" key={value}>
@@ -127,8 +135,9 @@ export function ExpenseDialog({ expense, draft, dispatch, close, resume, replay 
             <span>{rules[value]}</span>
           </label>)}
         </fieldset>
-        <p className="muted small">Try the two rules with the same bill. You’ll play both roommates. Preparing a draft won’t change balances.</p>
-        <button className="primary" onClick={() => dispatch({ type: "draft", id: expense.id, rule })}>
+        {issues.length ? <p role="alert">{issues.join(" ")}</p> : <PlanReview plan={plan} date={expense.date}/>}
+        <p className="muted small">You’ll play both roommates. Preparing a draft won’t change balances.</p>
+        <button className="primary" disabled={issues.length > 0} onClick={() => dispatch({ type: "draft", id: expense.id, rule, plan })}>
           Prepare split <ArrowRight/></button>
       </>}
       {pending && draft && !active && <>
@@ -138,6 +147,10 @@ export function ExpenseDialog({ expense, draft, dispatch, close, resume, replay 
       {active && <>
         <div className="rule"><strong>{rules[active.rule]}</strong>
           <p className="muted small">Simulate the roommates’ choices below. Closing this window saves your progress.</p></div>
+        <PlanReview plan={active.plan} date={expense.date}/>
+        {active.plan.budget.limit !== brief.limit && <p className="small" role="status">
+          The budget changed after this plan. Recording now would leave the month with {marginText(plan.budget.remaining)}.
+        </p>}
         <div>
           {active.approvals.map(({ by, share, approved }) =>
             <label className="check-row approval" key={by + share}>

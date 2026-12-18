@@ -94,3 +94,28 @@ test("phone layout, a changed budget and a new bill", async t => {
   await click("Roommates");
   await fits();
 });
+
+test("team projection and the original handoff survive a budget edit", async t => {
+  const { page, click, fits } = await workspace(t, 390);
+  await click("Review split");
+  await click("Team review");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText(/Team handoff/).first().click();
+  await dialog.getByText("Independent check").waitFor();
+  assert.match(await dialog.innerText(), /\$212\.18 left/);
+  await fits();
+  await click("Prepare split");
+  await click("Close");
+  await click("Edit");
+  await page.getByLabel(/December 2026 limit/).fill("1500");
+  await click("Save budget");
+  await click("Continue review");
+  assert.match(await dialog.innerText(), /\$87\.82 over budget/);
+  await click("Close");
+  await click("Replay");
+  await click("Previous");
+  const detail = await page.locator(".replay-detail").innerText();
+  assert.match(detail, /Independent check/);
+  assert.match(detail, /\$212\.18 left/);
+  await fits();
+});
