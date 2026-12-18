@@ -1,11 +1,13 @@
+import { calculate, type Report } from "./reports";
+import type { Insight } from "./intents";
 import {
-  balanceText, budgetFor, dayLabel, inPeriod, marginText, money, months, periodKeys, periodLabel, rules, shareOf, totals,
+  dayLabel, inPeriod, marginText, money, months, periodKeys, periodLabel, rules, shareOf, totals,
   type Category, type Expense, type Ledger, type Period, type Person, type Rule,
 } from "./ledger";
 
 type Scope = "personal" | "shared" | "paid" | "share" | "spending";
 type Topic = {
-  kind: "spending" | "balance" | "budget" | "split";
+  kind: "spending" | "split" | Insight;
   period: Period;
   category?: Category;
   title?: string;
@@ -19,6 +21,9 @@ export type Reply = {
   bills?: Expense[];
   rule?: Rule;
   replay?: boolean;
+  report?: Report;
+  interpretPeriod?: Period;
+  suggestions?: Insight[];
 };
 
 const labels: [Category, RegExp][] = [
@@ -29,7 +34,12 @@ const labels: [Category, RegExp][] = [
   ["School", /\b(school|textbooks?)\b/],
   ["Other", /\bother\b/],
 ];
-const guide = "I’m a local simulator. Try “What did I spend on groceries in November?”, “And December?”, “Check the budget” or “Split Kroger”. You make all changes in the review window.";
+const guide = "Try “What did I spend on groceries in November?”, “And December?”, “Compare months” or “Split Kroger”. You make all changes in the review window.";
+
+export function reportReply(ledger: Ledger, period: Period, kind: Insight, category?: Category): Reply {
+  const report = calculate(ledger, period, kind, category);
+  return { text: report.text, topic: { kind, period, category }, report };
+}
 
 function periodIn(text: string, selected: Period): Period | "unknown" | undefined {
   const named = months.flatMap((name, i) => {
@@ -112,7 +122,8 @@ export function ask(ledger: Ledger, selected: Period, question: string, last?: T
   if (/\b(pay|transfer|send|record|cancel|delete|approve|change|edit|set)\b/.test(text) && !/\b(who|how|why|what)\b/.test(text)) {
     return { text: "I can explain or preview a split. Use the controls to make decisions yourself. No changes made." };
   }
-  const named = periodIn(text, selected);
+  if (/^(help|how can you help|what can you do)[?!.]*$/.test(text)) return { text: guide };
+  const named = periodIn(text.replace(/(than|against|versus|vs|compared (?:with|to)) (last|previous) month/, ""), selected);
   if (named === "unknown") return { text: "Choose one month from September to December 2026, or the full fall semester." };
   const categories = labels.filter(([, pattern]) => pattern.test(text));
   if (categories.length > 1) return { text: "Please ask about one category at a time." };
@@ -120,14 +131,12 @@ export function ask(ledger: Ledger, selected: Period, question: string, last?: T
   const follow = /^(and|how about|what about|same|now)\b/.test(text) || Boolean(named && text.split(" ").length <= 2);
   const period = named ?? (follow ? last?.period : undefined) ?? selected;
   const rows = inPeriod(ledger.expenses, period);
-  const prefix = periodLabel(period) + ". ";
-  if (/\b(recurring|repeating|monthly bills)\b/.test(text)) {
-    const recurring = rows.filter(e => e.series && (!category || e.category === category));
-    const { shared, personal } = totals(recurring);
-    const pending = recurring.reduce((n, e) => n + (e.kind === "pending" ? e.cents : 0), 0);
-    return { text: prefix + recurring.length + " recurring entries. " + money(shared) + " recorded as shared, " +
-      money(personal) + " personal and " + money(pending) + " waiting for review." };
+  if (/\b(recurring|repeating|monthly bills)\b/.test(text)) return reportReply(ledger, period, "recurring", category);
+  if (/\b(biggest|largest|spend (?:the )?most on|spent (?:the )?most on|top categor(?:y|ies)|breakdown)\b/.test(text) && !category) return reportReply(ledger, period, "largest");
+  if (/\b(compare months|compare spending|monthly comparison|trend|spending over time|compared (?:with|to) (?:last|previous) month)\b/.test(text)) {
+    return reportReply(ledger, period, "trend", category);
   }
+  if (/\b(bills to review|pending total|how many pending bills)\b/.test(text)) return reportReply(ledger, period, "pending", category);
   const split = /\b(split|prepare|pending|draft)\b/.test(text);
   if (!split && /\b(approv\w*|rules?|consent|confirm\w*|on hold|missing)\b/.test(text)) {
     if (!ledger.draft) return { text: "Own share needs two approvals. Reviewing both shares needs four. Each roommate also reviews the other person’s share under that second rule. You confirm the final entry." };
@@ -135,21 +144,13 @@ export function ask(ledger: Ledger, selected: Period, question: string, last?: T
     return { text: rules[ledger.draft.rule] + (missing.length ? " Still needed — " + missing.join(", ") + "." :
       " All approvals are in. Review and confirm to record."), bills: ledger.expenses.filter(e => e.id === ledger.draft!.id) };
   }
-  if (/\b(budget|afford|limit|left|remaining)\b/.test(text) || (follow && last?.kind === "budget" && !category)) {
-    const limit = budgetFor(ledger.budgets, period);
-    const amount = totals(rows).shared;
-    const pending = rows.reduce((n, e) => n + (e.kind === "pending" ? e.cents : 0), 0);
-    return { topic: { kind: "budget", period }, text: prefix + money(amount) + " of " + money(limit) + " recorded. " +
-      marginText(limit - amount) + "." + (pending ? " With all " + money(pending) + " in pending bills recorded, you’d have " +
-        marginText(limit - amount - pending) + "." : " No bills are pending.") };
-  }
-  if (/\b(owes?|balance|settle)\b/.test(text) || (follow && last?.kind === "balance" && !category)) {
-    const sum = totals(rows);
-    return { topic: { kind: "balance", period }, text: prefix + balanceText(sum.balance) + ". You paid " +
-      money(sum.paid) + " toward recorded bills. Your share is " + money(sum.share) + ". Pending bills don’t count yet." };
+  if (/\b(budget|afford|limit|left|remaining)\b/.test(text)) return reportReply(ledger, period, "budget");
+  if (/\b(owes?|balance|settle)\b/.test(text)) return reportReply(ledger, period, "balance");
+  if (follow && last && last.kind !== "spending" && last.kind !== "split" && !category && named) {
+    return reportReply(ledger, period, last.kind, last.category);
   }
   const scope: Scope | undefined = /\b(personal|private)\b/.test(text) ? "personal" :
-    /\b(paid|pay)\b/.test(text) ? "paid" : /\b(our|we|shared|together)\b/.test(text) ? "shared" :
+    /\b(paid|pay)\b/.test(text) ? "paid" : /\b(shared|together)\b/.test(text) ? "shared" :
     /\bshare\b/.test(text) ? "share" : undefined;
   const spendingQuestion = /\b(spend|spending|spent|total|costs?|paid|expenses)\b/.test(text);
   if (split || (last?.kind === "split" && !spendingQuestion && !scope && !/\bhelp\b/.test(text))) {
@@ -164,6 +165,10 @@ export function ask(ledger: Ledger, selected: Period, question: string, last?: T
       !labels.some(([, pattern]) => pattern.test(word)) && words.has(word))).map(e => e.title));
   if (titles.size > 1) return { text: "Please ask about one expense or category at a time." };
   const title = [...titles][0];
+  if (!category && !title && !scope && /\b(costs?|expenses|spending)\b/.test(text) &&
+      /\b(increasing|rising|falling|dropping|higher|lower|up|down)\b/.test(text)) {
+    return reportReply(ledger, period, "trend");
+  }
   if (category || title || spendingQuestion || scope || (follow && last?.kind === "spending")) {
     if (!category && !title && /\b(on|for|at) (?!the (month|semester)|this month|last month|personal expenses|shared bills|shared expenses)/.test(text)) {
       return { text: "I couldn’t match that expense. Try a category such as groceries, utilities or dining." };
@@ -171,10 +176,10 @@ export function ask(ledger: Ledger, selected: Period, question: string, last?: T
     const context = follow && last?.kind === "spending" ? last : undefined;
     const topic: Topic = { kind: "spending", period, category: category ?? (title ? undefined : context?.category),
       title: title ?? (category ? undefined : context?.title),
-      scope: scope ?? (context?.scope === "shared" && /\b(cory|dana|me|my)\b/.test(text) ? "share" : context?.scope),
+      scope: scope ?? (/\b(our|we)\b/.test(text) ? "shared" : undefined) ?? (context?.scope === "shared" && /\b(cory|dana|me|my)\b/.test(text) ? "share" : context?.scope),
       who: /\bcory\b/.test(text) ? "Cory" : /\b(dana|i|me|my)\b/.test(text) ? "Dana" : context?.who };
     return { topic, text: spending(topic, rows.filter(e =>
       (!topic.title || e.title === topic.title) && (!topic.category || e.category === topic.category))) };
   }
-  return { text: guide };
+  return { text: guide, interpretPeriod: period };
 }

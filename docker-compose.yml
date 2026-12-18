@@ -15,10 +15,12 @@ services:
 
   app:
     build: .
+    networks: [default, inference]
     environment:
       DATABASE_URL: "postgres://bursar:bursar@db:5432/bursarbuddy"
       NODE_ENV: development
       NEXT_TELEMETRY_DISABLED: "1"
+      BUDDY_MODEL: "${BUDDY_MODEL:-0}"
       AI_SERVICE_BASE: "http://ai:8000"
     ports:
       - "127.0.0.1:3000:3000"
@@ -47,3 +49,45 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  buddy:
+    profiles: [buddy]
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b
+    networks: [inference]
+    volumes:
+      - type: bind
+        source: ./build/models/nomic-embed-text-v1.5.Q8_0.gguf
+        target: /models/buddy.gguf
+        read_only: true
+        bind:
+          create_host_path: false
+    command:
+      - --model
+      - /models/buddy.gguf
+      - --embedding
+      - --pooling
+      - mean
+      - --threads-batch
+      - "3"
+      - --ctx-size
+      - "1024"
+      - --parallel
+      - "1"
+      - --threads
+      - "3"
+      - --cache-ram
+      - "0"
+      - --no-cache-prompt
+      - --no-slots
+      - --no-ui
+      - --log-disable
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
+      timeout: 5s
+
+networks:
+  inference:
+    internal: true

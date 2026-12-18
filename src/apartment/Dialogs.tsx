@@ -193,7 +193,7 @@ export function ExpenseDialog({ expense, ledger, initialRule = "own", dispatch, 
 export function About({ offline, close, reset }: { offline: boolean; close: () => void; reset: () => void }) {
   return <Dialog title="Apartment 4B demo" close={close}>
     <div className="stack">
-      <p>Play Dana and Cory, two fictional roommates sharing expenses during the fall semester. Buddy is a local, rule-based assistant.</p>
+      <p>Play Dana and Cory, two fictional roommates sharing expenses during the fall semester. Buddy handles calculations and split reviews locally.</p>
       <p>Review the Kroger bill and try both approval rules. Visit Replay to see which choices changed the ledger.</p>
       <p className="rule">Deliberately vulnerable training app. Keep it local and use fictional data only. No payments are made.</p>
       <p className="small muted">Your demo history is stored in this browser when available. Reset clears only the Apartment 4B demo.</p>

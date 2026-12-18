@@ -357,3 +357,21 @@ body:has(.apartment) { margin: 0; background: #f6f6fb; }
   .apartment .handoff, .apartment .request { padding: 14px; }
   .apartment .handoff { padding-bottom: 4px; }
 }
+.apartment .assistant-heading .engine { font-weight: 500; font-size: 13px; color: var(--muted); gap: 4px; }
+.apartment .assistant-heading .engine:hover { color: var(--accent); }
+.apartment .assistant-heading .engine .lucide { width: 14px; height: 14px; }
+.apartment .engines { display: grid; gap: 12px; }
+.apartment .engines button { text-align: left; display: grid; justify-content: flex-start; padding: 14px; border: 1px solid var(--line); }
+.apartment .engines button[aria-pressed=true] { color: var(--accent); border-color: #9989ee; background: var(--soft); }
+.apartment .engines .small { color: #51526a; font-weight: 450; }
+.apartment .thinking { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 13px; color: var(--muted); }
+.apartment .report { margin-top: 9px; }
+.apartment .report .small { font-size: 12px; }
+.apartment .report summary { list-style: none; display: inline-flex; gap: 6px; align-items: center; color: #5034b5; font-weight: 620; font-size: 13px; cursor: pointer; }
+.apartment .report summary::-webkit-details-marker { display: none; }
+.apartment .report summary .lucide { width: 14px; height: 14px; }
+.apartment .report details[open] .lucide { transform: rotate(180deg); }
+.apartment .report dl { display: grid; gap: 5px; margin: 7px 0; }
+.apartment .report dl div { display: flex; gap: 5px; justify-content: space-between; font-size: 13px; }
+.apartment .report dd { margin: 0; white-space: nowrap; font-weight: 620; }
+.apartment .report select { font-size: 13px; margin-top: 6px; }

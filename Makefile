@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint test check demo browser smoke
+.PHONY: help setup lint test check demo browser smoke buddy buddy-off check-buddy
 
 help: ## Show available development commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "make %-6s %s\n", $$1, $$2 }' Makefile
@@ -27,3 +27,15 @@ smoke: ## Start the local stack and exercise the Next.js edition in Chromium
 
 check: lint test demo ## Verify both the offline edition and the Next.js app
 	NEXT_TELEMETRY_DISABLED=1 npm run build
+
+buddy: ## Start the app with the optional local question interpreter
+	node scripts/fetch-buddy.mjs
+	BUDDY_MODEL=1 docker compose --profile buddy up --build --wait --wait-timeout 180
+
+check-buddy: buddy ## Exercise the opt-in Docker model and browser integration
+	node scripts/check-buddy.mjs
+	WEB=1 TEST_BUDDY=1 node --test tests/browser.mjs
+
+buddy-off: ## Stop the model and return the app to the built-in assistant
+	docker compose --profile buddy stop buddy
+	BUDDY_MODEL=0 docker compose up --wait --wait-timeout 150 app

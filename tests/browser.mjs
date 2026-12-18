@@ -216,3 +216,93 @@ test("recurring expenses preview the dates and support per-month review", async 
   assert.match(await page.locator(".answer").innerText(), /16 recurring entries.*\$41\.40 waiting/);
   await fits();
 });
+
+test("calculation details and month comparisons work with the built-in assistant", async t => {
+  const { page, click, fits } = await workspace(t, 375);
+  const sent = [];
+  page.on("request", req => { if (req.url().endsWith("/api/buddy")) sent.push(req.url()); });
+  if (!web) assert.equal(await page.getByLabel("Choose Buddy mode").count(), 0);
+  await click("Budget");
+  await page.getByText("Show calculation").click();
+  const figures = page.locator(".report dl");
+  assert.match(await figures.innerText(), /\$1,503\.50/);
+  assert.match(await figures.innerText(), /\$212\.18/);
+  await page.getByLabel("Ask Buddy").fill("Compare months");
+  await click("Send question");
+  assert.match(await page.locator(".answer").last().innerText(), /\$42\.14 lower than November.*18th/);
+  await page.getByLabel("Ask Buddy").fill("And November?");
+  await click("Send question");
+  assert.match(await page.locator(".answer").last().innerText(), /November 2026.*October/);
+  await fits();
+  assert.deepEqual(sent, []);
+});
+
+if (web && process.env.TEST_BUDDY === "1") {
+  async function enableModel({ page, click }) {
+    await click("Choose Buddy mode");
+    await page.getByRole("dialog").getByRole("button", { name: /^Local model/ }).click();
+  }
+
+  test("a real local match can be corrected, while split rules and approvals stay in the browser", async t => {
+    const tools = await workspace(t, 375);
+    const { page, click, fits, total } = tools;
+    const sent = [];
+    page.on("request", req => { if (req.url().endsWith("/api/buddy")) sent.push(req.postDataJSON()); });
+    const ask = async text => {
+      await page.getByLabel("Ask Buddy").fill(text);
+      await click("Send question");
+    };
+    await ask("Are we square?");
+    assert.equal(sent.length, 0);
+    await click("Clear conversation");
+    await enableModel(tools);
+    await click("Are we square?");
+    await page.getByText(/Local model matched “Roommate balance”/).waitFor({ timeout: 18000 });
+    assert.deepEqual(sent, [{ question: "Are we square?" }]);
+    assert.match(await page.locator(".answer").innerText(), /\$584\.75/);
+    await page.getByText("Show calculation").click();
+    await fits();
+    await page.getByLabel("Choose calculation").selectOption("largest");
+    assert.match(await page.locator(".answer").last().innerText(), /Housing.*85%/);
+    await ask("Split Kroger under the every share rule");
+    await page.locator(".answer").last().getByRole("button", { name: /Kroger/ }).click();
+    assert.equal(await page.getByRole("radio", { name: /both shares/ }).isChecked(), true);
+    await click("Close");
+    assert.equal(sent.length, 1);
+    await click("Clear conversation");
+    await ask("Anything still waiting?");
+    await page.getByText(/I’m not sure which figures/).waitFor();
+    await click("Bills to review");
+    assert.match(await page.locator(".answer").last().innerText(), /1 bill needs review.*\$84\.32/);
+    assert.equal(sent.length, 2);
+    assert.equal(await total(), "$1,503.50");
+    await page.reload();
+    await page.getByRole("button", { name: "Choose Buddy mode" }).waitFor();
+    assert.match(await page.locator(".engine").innerText(), /Built-in/);
+  });
+
+  test("a missing model and a cancelled question both leave the dashboard usable", async t => {
+    const tools = await workspace(t);
+    const { page, click } = tools;
+    await enableModel(tools);
+    await page.route("**/api/buddy", route => route.fulfill({ status: 503 }));
+    await click("Are we square?");
+    await page.getByText(/local model is unavailable/).waitFor();
+    await page.getByLabel("Choose calculation").selectOption("balance");
+    assert.match(await page.locator(".answer").last().innerText(), /\$584\.75/);
+    await click("Clear conversation");
+    await page.unroute("**/api/buddy");
+    let release;
+    const wait = new Promise(resolve => { release = resolve; });
+    await page.route("**/api/buddy", async route => {
+      await wait;
+      await route.fulfill({ json: { intent: "balance" } }).catch(() => {});
+    });
+    await click("Are we square?");
+    await click("Cancel");
+    release();
+    await click("Compare months");
+    assert.match(await page.locator(".answer").innerText(), /December.*November/);
+    assert.equal(await page.locator(".answer").count(), 1);
+  });
+}

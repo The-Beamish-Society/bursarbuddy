@@ -18,7 +18,8 @@ const navigation = { Overview: LayoutGrid, Expenses: ReceiptText, Roommates: Use
 type View = keyof typeof navigation;
 type Modal = "about" | "add" | "budget" | "reset" | { expense: string; rule?: Rule } | null;
 
-export default function Dashboard({ offline = false }: { offline?: boolean }) {
+export default function Dashboard({ offline = false, modelAvailable = false }: { offline?: boolean; modelAvailable?: boolean }) {
+  const [useModel, setUseModel] = useState(false);
   const [ledger, setLedger] = useState(initialLedger);
   const [view, setView] = useState<View>("Overview");
   const [period, setPeriod] = useState<Month | "2026">("2026-12");
@@ -95,6 +96,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
     } catch { setStorage("memory"); }
     try { window.sessionStorage.removeItem(practiceKey); } catch { /* Tab storage unavailable */ }
     setLedger(initialLedger());
+    setUseModel(false);
     setRound(value => value + 1);
     setPeriod("2026-12");
     show("Overview");
@@ -151,7 +153,8 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
             start={replayFrom} ledger={ledger} back={() => show("Overview")}/>}
         </div>
         <div className="column">
-          <Assistant key={period + round} period={period} expenses={expenses} ledger={ledger} open={open} replay={() => show("Replay")}/>
+          <Assistant key={period + round} period={period} expenses={expenses} ledger={ledger} open={open}
+            model={useModel} chooseMode={!offline && modelAvailable ? setUseModel : undefined} replay={() => show("Replay")}/>
           {view === "Overview" && <Budget period={period} expenses={expenses} budgets={ledger.budgets} edit={() => setModal("budget")}/>}
         </div>
       </div>}
