@@ -46,6 +46,8 @@ You play both roommates. Buddy is a local, rule-based assistant. It can explain 
 
 Use **Expenses** to search and filter the ledger, **Roommates** to compare contributions, and **Edit** on the shared budget to change a monthly limit. The month selector also offers the full fall semester. The dashboard saves decisions in browser storage when available. The file and the web app have separate storage. **Reset demo** clears only the demo’s saved activity.
 
+To repeat an expense, choose a date early in the semester and a final month under **Repeat**. Review the dates before saving. A shorter month uses its last day. The series stops before any date after December 18. Every shared installment needs its own approvals. Filter **Expenses** by **Recurring** to see the series alongside rent, electricity and internet.
+
 ### Work with Buddy
 
 Ask “What did I spend on groceries in November?” and follow with “And December?” Try “Split Kroger under the every share rule” to preview the stricter approval list. When several bills match, choose one or give its name. Chat stays in memory and clears when you change the dashboard period or leave for Practice. Buddy has a limited vocabulary and cannot record a payment or grant approval.

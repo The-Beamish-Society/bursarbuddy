@@ -189,3 +189,30 @@ test("practice is isolated, keeps first attempts and exports a reproducible resu
   await page.getByRole("dialog").getByRole("button", { name: "Restart practice" }).click();
   await page.getByText("0 of 4").waitFor();
 });
+
+test("recurring expenses preview the dates and support per-month review", async t => {
+  const { page, click, fits } = await workspace(t, 390);
+  await click("Add expense");
+  await page.getByLabel("Description").fill("Water");
+  await page.getByLabel("Amount ($)").fill("10.35");
+  await page.getByLabel("Date", { exact: true }).fill("2026-09-11");
+  await page.getByLabel("Category").selectOption("Utilities");
+  await page.getByLabel("Repeat").selectOption("2026-12");
+  await page.getByText("4 entries · Sep 11, Oct 11, Nov 11, Dec 11").waitFor();
+  await fits();
+  await page.getByRole("dialog").getByRole("button", { name: "Add expense" }).click();
+  await click("View replay");
+  assert.match(await page.locator(".replay-detail").innerText(), /Water.*Monthly series/);
+  await click("Expenses");
+  await page.getByLabel("Spending period").selectOption("2026");
+  await page.getByLabel("Expense type").selectOption("recurring");
+  await page.getByLabel("Search expenses").fill("water");
+  assert.equal(await page.locator("button.expense").count(), 4);
+  await page.locator("button.expense").first().click();
+  assert.match(await page.getByRole("dialog").innerText(), /Monthly series.*Sep 11.*Dec 11/);
+  await click("Close");
+  await page.getByLabel("Ask Buddy").fill("Recurring expenses");
+  await click("Send question");
+  assert.match(await page.locator(".answer").innerText(), /16 recurring entries.*\$41\.40 waiting/);
+  await fits();
+});

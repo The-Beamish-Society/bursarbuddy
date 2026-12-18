@@ -14,9 +14,10 @@ export type Period = Month | "2026";
 export type Month = (typeof periodKeys)[number];
 export type Category = (typeof categories)[number];
 
+const semesterDay = z.string().date().min(10).refine(day => day >= firstDay && day <= lastDay);
 export const inputSchema = z.object({
   title: z.string().trim().min(1).max(60),
-  date: z.string().date().min(10).refine(day => day >= firstDay && day <= lastDay),
+  date: semesterDay,
   category: z.enum(categories),
   cents: z.number().int().min(1).max(9999999),
   payer: person,
@@ -25,13 +26,14 @@ export const inputSchema = z.object({
 type Input = z.infer<typeof inputSchema>;
 export type Expense = Omit<Input, "kind"> & {
   id: string;
+  series?: string;
   kind: Input["kind"] | "shared";
 };
 
 const sequence = z.number().int().nonnegative();
 const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("budget"), month: z.enum(periodKeys), cents: z.number().int().min(1).max(9999999) }),
-  z.object({ type: z.literal("add"), expense: inputSchema }),
+  z.object({ type: z.literal("add"), expense: inputSchema, through: z.enum(periodKeys).optional() }),
   z.object({ type: z.literal("draft"), id: z.string(), rule: z.enum(["own", "every"]), plan: planSchema.optional() }),
   z.object({ type: z.literal("approval"), draft: sequence, by: person, share: person, approved: z.boolean() }),
   z.object({ type: z.literal("cancel"), draft: sequence }),
@@ -68,6 +70,17 @@ export function dayLabel(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", {
     month: "short", day: "numeric", timeZone: "UTC",
   });
+}
+
+// A shorter month uses its last day. The semester cutoff never moves a
+// payment forward, so a bill due on the 20th stops in November.
+export function monthlyDates(start: string) {
+  if (!semesterDay.safeParse(start).success) return [];
+  const due = Number(start.slice(-2));
+  return periodKeys.filter(key => key >= start.slice(0, 7)).map(key => {
+    const end = new Date(Date.UTC(2026, Number(key.slice(-2)), 0)).getUTCDate();
+    return key + "-" + String(Math.min(end, due)).padStart(2, "0");
+  }).filter(date => date <= lastDay);
 }
 
 export function other(who: Person): Person {
@@ -133,16 +146,16 @@ export function compareApprovals(draft: Draft) {
 export function initialLedger(): Ledger {
   const expenses: Expense[] = [];
   function add(date: string, title: string, category: Category, cents: number,
-               payer: Person, kind: Expense["kind"] = "shared") {
-    expenses.push({ id: "fall-" + expenses.length, date: "2026-" + date, title, category, cents, payer, kind });
+               payer: Person, kind: Expense["kind"] = "shared", series?: string) {
+    expenses.push({ id: "fall-" + expenses.length, date: "2026-" + date, title, category, cents, payer, kind, series });
   }
   for (const [i, month] of ["09", "10", "11", "12"].entries()) {
-    add(month + "-01", "Apartment rent", "Housing", 128000, i % 2 ? "Dana" : "Cory");
+    add(month + "-01", "Apartment rent", "Housing", 128000, i % 2 ? "Dana" : "Cory", "shared", "rent");
     add(month + "-04", "Campus bookstore", "School", [12100, 3422, 2399, 3450][i], "Dana", "personal");
-    add(month + "-07", "Electric bill", "Utilities", [5868, 7121, 6856, 7240][i], "Cory");
+    add(month + "-07", "Electric bill", "Utilities", [5868, 7121, 6856, 7240][i], "Cory", "shared", "electric");
     add(month + "-10", "Market run", "Groceries", [6391, 8472, 3981, 5650][i], "Dana");
     add(month + "-12", "Pizza night", "Dining", [2970, 3810, 4625, 3460][i], "Cory");
-    add(month + "-14", "Internet bill", "Utilities", 6000, "Cory");
+    add(month + "-14", "Internet bill", "Utilities", 6000, "Cory", "shared", "internet");
     add(month + "-16", "Campus coffee", "Dining", [510, 495, 625, 475][i], "Dana", "personal");
     add(month + "-18", "Kroger groceries", "Groceries", [7826, 6570, 5102, 8432][i], "Dana", i === 3 ? "pending" : "shared");
   }
@@ -174,6 +187,19 @@ export function apply(ledger: Ledger, action: Action): Ledger {
     const validated = inputSchema.safeParse(action.expense);
     if (!validated.success) return ledger;
     const expense = { ...validated.data, id: "entry-" + number };
+    if (action.through !== undefined) {
+      const possible = monthlyDates(expense.date);
+      const end = possible.findIndex(date => date.slice(0, 7) === action.through);
+      if (end < 1) return ledger;
+      const dates = possible.slice(0, end + 1);
+      const entries = dates.map((date, index) => ({
+        ...expense, date, id: expense.id + "-" + index, series: expense.id,
+      }));
+      expenses = [...entries, ...expenses].sort((a, b) => b.date.localeCompare(a.date));
+      return next(expense.id, "Monthly expenses added", expense.title + " · " + dates.length + " × " +
+        money(expense.cents) + " on " + dates.map(dayLabel).join(", ") + ". " +
+        (expense.kind === "pending" ? "Each bill needs separate approval." : "Added to personal spending only."));
+    }
     expenses = [expense, ...expenses].sort((a, b) => b.date.localeCompare(a.date));
     return next(expense.id, expense.kind === "personal" ? "Personal expense added" : "Bill added for review",
       expense.title + " · " + money(expense.cents) + " paid by " + expense.payer + ".");

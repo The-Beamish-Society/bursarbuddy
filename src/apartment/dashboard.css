@@ -98,6 +98,7 @@ body:has(.apartment) { margin: 0; background: #f6f6fb; }
 .apartment .expense-name { display: grid; font-size: 15px; gap: 1px; min-width: 0; }
 .apartment .expense-name strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .apartment .expense-name .muted { font-weight: 420; }
+.apartment .expense-name .lucide { width: 14px; height: 14px; vertical-align: -2px; margin-left: 2px; }
 .apartment .expense > strong { text-align: right; letter-spacing: -.24px; font-size: 15px; }
 .apartment .type { justify-self: end; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 560; white-space: nowrap; }
 .apartment .shared { background: #e7f7ef; color: #21725b; }
@@ -311,7 +312,7 @@ body:has(.apartment) { margin: 0; background: #f6f6fb; }
 .apartment .bill-options button:hover { border-color: var(--accent); color: var(--accent); }
 .apartment .bill-options .small { display: block; font-weight: 450; }
 .apartment .case { display: grid; gap: 19px; }
-.apartment .case-heading { justify-content: start; }
+.apartment .case-heading { justify-content: flex-start; }
 .apartment .case-heading .expense-icon { width: 51px; height: 51px; border-radius: 15px; }
 .apartment .case-heading h2 { font-size: 23px; }
 .apartment .case > p { color: #4c4d65; }
@@ -332,7 +333,7 @@ body:has(.apartment) { margin: 0; background: #f6f6fb; }
 .apartment .feedback.right { color: #145942; background: #e7f7ee; }
 .apartment .feedback.missed { color: #804916; background: #fff3e0; }
 .apartment .case-list progress { margin: 17px 0 14px; }
-.apartment .case-list > button { display: flex; padding: 12px; justify-content: start; width: 100%; gap: 12px; }
+.apartment .case-list > button { display: flex; padding: 12px; justify-content: flex-start; width: 100%; gap: 12px; }
 .apartment .case-list > button:hover, .apartment .case-list > button[aria-current] { background: var(--soft); color: var(--accent); }
 .apartment .case-list > button span { width: 26px; height: 26px; display: grid; place-items: center; background: #f3f3f8; border-radius: 50%; font-size: 13px; }
 .apartment .case-list > button[aria-current] span { background: var(--accent); color: white; }

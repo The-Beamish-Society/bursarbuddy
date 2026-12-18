@@ -30,6 +30,8 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
   const expenses = inPeriod(ledger.expenses, period);
   const selected = modal && typeof modal === "object" ? ledger.expenses.find(e => e.id === modal.expense) : null;
 
+  const decision = selected ? ledger.steps.findLastIndex(s => s.id === selected.id || s.id === selected.series) : -1;
+
   useEffect(() => {
     let raw;
     try {
@@ -75,6 +77,10 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
     if (action.type === "approval" || action.type === "draft") return;
     close();
     if (view === "Replay") setView("Overview");
+    if (action.type === "record") {
+      const bill = updated.expenses.find(e => e.id === ledger.draft?.id);
+      if (bill && !bill.date.startsWith(period)) setPeriod(bill.date.slice(0, 7) as Month);
+    }
     if (action.type === "add") {
       setPeriod(action.expense.date.slice(0, 7) as Month);
       setView("Overview");
@@ -170,7 +176,6 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
     </Dialog>}
     {selected && modal && typeof modal === "object" && <ExpenseDialog key={selected.id} expense={selected} ledger={ledger} initialRule={modal.rule}
       dispatch={dispatch} close={close} resume={() => setModal({ expense: ledger.draft!.id })}
-      replay={ledger.steps.some(s => s.id === selected.id)
-        ? () => show("Replay", ledger.steps.map(s => s.id).lastIndexOf(selected.id)) : undefined}/>}
+      replay={decision >= 0 ? () => show("Replay", decision) : undefined}/>}
   </div>;
 }

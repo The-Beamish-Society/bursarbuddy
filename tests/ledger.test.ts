@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
-  apply, initialLedger, inPeriod, money, parseCents, people, ready, required, restore,
+  apply, initialLedger, inPeriod, money, monthlyDates, parseCents, people, ready, required, restore,
   shareOf, totals, type Ledger, type Rule,
 } from "../src/apartment/ledger";
 
@@ -105,4 +105,36 @@ test("replay distinguishes the two rules at the exact same point in the exercise
   assert.match(own.steps.at(-1)!.detail, /Ready for your final confirmation/);
   assert.match(every.steps.at(-1)!.detail, /still on hold/);
   assert.match(every.steps.at(-1)!.detail, /other person’s share/);
+});
+
+test("monthly dates respect month ends and never invent an early payment at the semester cutoff", () => {
+  assert.deepEqual(monthlyDates("2026-10-31"), ["2026-10-31", "2026-11-30"]);
+  assert.deepEqual(monthlyDates("2026-11-18"), ["2026-11-18", "2026-12-18"]);
+  assert.deepEqual(monthlyDates("2026-11-19"), ["2026-11-19"]);
+  assert.deepEqual(monthlyDates("2026-11-31"), []);
+  const expense = { title: "Shuttle", cents: 2000, date: "2026-10-31", category: "Other", kind: "personal", payer: "Dana" } as const;
+  for (const through of ["2026-09", "2026-10", "2026-12"] as const) {
+    assert.strictEqual(apply(start, { type: "add", expense, through }), start);
+  }
+  const updated = apply(start, { type: "add", expense, through: "2026-11" });
+  assert.equal(totals(updated.expenses).personal - totals(start.expenses).personal, 4000);
+  assert.equal(totals(updated.expenses).shared, totals(start.expenses).shared);
+  assert.deepEqual(restore(JSON.stringify(updated.actions)), updated);
+});
+
+test("approving one monthly installment leaves all its siblings pending", () => {
+  const expense = { title: "Water", cents: 1035, date: "2026-09-11", category: "Utilities", kind: "pending", payer: "Cory" } as const;
+  const added = apply(start, { type: "add", expense, through: "2026-12" });
+  const siblings = added.expenses.filter(e => e.title === expense.title);
+  assert.equal(siblings.length, 4);
+  assert.equal(new Set(siblings.map(e => e.id)).size, 4);
+  assert.equal(new Set(siblings.map(e => e.series)).size, 1);
+  assert.strictEqual(totals(added.expenses).shared, totals(start.expenses).shared);
+  const approved = sign(apply(added, { type: "draft", id: siblings[2].id, rule: "own" }));
+  const posted = apply(approved, { type: "record", draft: approved.draft!.number });
+  assert.equal(totals(posted.expenses).shared - totals(start.expenses).shared, 1035);
+  assert.equal(posted.expenses.filter(e => e.title === expense.title && e.kind === "pending").length, 3);
+  const another = apply(posted, { type: "draft", id: siblings[0].id, rule: "own" });
+  assert.equal(another.draft?.approvals.some(a => a.approved), false);
+  assert.deepEqual(restore(JSON.stringify(another.actions)), another);
 });

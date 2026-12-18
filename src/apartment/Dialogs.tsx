@@ -4,8 +4,8 @@ import { Avatar } from "./Art";
 import { ModePicker, PlanReview } from "./PlanReview";
 import { discrepancies, propose, type Mode } from "./split";
 import {
-  categories, compareApprovals, dayLabel, firstDay, inputSchema, lastDay, marginText, money, other, parseCents, people,
-  ready, rules, shareOf, splitBrief, type Action, type Expense, type Ledger, type Rule,
+  categories, compareApprovals, dayLabel, firstDay, inputSchema, lastDay, marginText, money, monthlyDates, other, parseCents, people, periodLabel,
+  ready, rules, shareOf, splitBrief, type Action, type Expense, type Ledger, type Month, type Rule,
 } from "./ledger";
 
 export function Dialog({ title, children, close }: {
@@ -32,6 +32,10 @@ export function AddExpense({ save, close, period }: {
   save: (action: Extract<Action, { type: "add" }>) => void; close: () => void; period: string;
 }) {
   const [personal, setPersonal] = useState(false);
+  const [date, setDate] = useState(period.length === 7 ? period + "-18" : lastDay);
+  const [through, setThrough] = useState<Month | "">("");
+  const dates = monthlyDates(date);
+  const selectedDates = through ? dates.filter(day => day.slice(0, 7) <= through) : [];
   const [error, setError] = useState("");
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,7 +49,7 @@ export function AddExpense({ save, close, period }: {
       setError("Enter a description, a fall semester date and an amount from $0.01 to $99,999.99 with up to two decimal places.");
       return;
     }
-    save({ type: "add", expense: result.data });
+    save({ type: "add", expense: result.data, ...(through ? { through } : {}) });
   }
   return <Dialog title="Add expense" close={close}>
     <form className="stack" onSubmit={submit}>
@@ -54,17 +58,28 @@ export function AddExpense({ save, close, period }: {
       <div className="fields">
         <label>Amount ($)<input name="amount" inputMode="decimal" required placeholder="0.00" maxLength={8}/></label>
         <label>Date<input name="date" type="date" min={firstDay} max={lastDay} required
-          defaultValue={period.length === 7 ? period + "-18" : lastDay}/></label>
+          value={date} onChange={event => { setDate(event.target.value); setThrough(""); }}/></label>
         <label>Category<select name="category">{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <label>Paid by<select name="payer" disabled={personal} key={String(personal)}>
           <option value="Dana">Dana (you)</option><option>Cory</option>
         </select></label>
       </div>
       <div>
+        <label>Repeat<select value={through} disabled={dates.length < 2} onChange={event => setThrough(event.target.value as Month | "")}>
+          <option value="">Once</option>
+          {dates.slice(1).map(day => {
+            const month = day.slice(0, 7) as Month;
+            return <option key={month} value={month}>Monthly through {periodLabel(month)}</option>;
+          })}
+        </select></label>
+        {dates.length < 2 && <p className="small muted">Choose an earlier date to repeat within the semester.</p>}
+        {through && <p className="small muted" role="status">{selectedDates.length} entries · {selectedDates.map(dayLabel).join(", ")}</p>}
+      </div>
+      <div>
         <label className="check-row"><input type="checkbox" checked={!personal} onChange={() => setPersonal(!personal)}/>
           Share with Cory</label>
         <p className="muted small">{personal ? "Only your personal spending will change." :
-          "The bill will wait for approval before it counts toward shared spending."}</p>
+          "Each bill needs its own approval before it counts toward shared spending."}</p>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <footer><button className="secondary" type="button" onClick={close}>Cancel</button>
@@ -121,6 +136,8 @@ export function ExpenseDialog({ expense, ledger, initialRule = "own", dispatch, 
           <p className="small muted">{dayLabel(expense.date)} · Paid by {expense.payer}</p></div>
         <strong>{money(expense.cents)}</strong>
       </div>
+      {expense.series && <p className="small muted">Monthly series · {ledger.expenses.filter(e => e.series === expense.series)
+        .reverse().map(e => dayLabel(e.date)).join(", ")}</p>}
       {expense.kind === "personal" ? <p>This is a personal expense. Shared spending stays the same.</p> :
         <Shares expense={expense}/>}
       {!pending && expense.kind === "shared" &&

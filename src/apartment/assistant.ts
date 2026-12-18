@@ -121,6 +121,13 @@ export function ask(ledger: Ledger, selected: Period, question: string, last?: T
   const period = named ?? (follow ? last?.period : undefined) ?? selected;
   const rows = inPeriod(ledger.expenses, period);
   const prefix = periodLabel(period) + ". ";
+  if (/\b(recurring|repeating|monthly bills)\b/.test(text)) {
+    const recurring = rows.filter(e => e.series && (!category || e.category === category));
+    const { shared, personal } = totals(recurring);
+    const pending = recurring.reduce((n, e) => n + (e.kind === "pending" ? e.cents : 0), 0);
+    return { text: prefix + recurring.length + " recurring entries. " + money(shared) + " recorded as shared, " +
+      money(personal) + " personal and " + money(pending) + " waiting for review." };
+  }
   const split = /\b(split|prepare|pending|draft)\b/.test(text);
   if (!split && /\b(approv\w*|rules?|consent|confirm\w*|on hold|missing)\b/.test(text)) {
     if (!ledger.draft) return { text: "Own share needs two approvals. Reviewing both shares needs four. Each roommate also reviews the other person’s share under that second rule. You confirm the final entry." };

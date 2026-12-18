@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, ChevronRight, Coffee, History,
-  House, Package, Pencil, Pizza, Search, ShoppingBasket, Wifi, Zap,
+  House, Package, Pencil, Pizza, Repeat2, Search, ShoppingBasket, Wifi, Zap,
 } from "lucide-react";
 import { ApartmentArt, Avatar } from "./Art";
 import { PlanReview } from "./PlanReview";
@@ -34,7 +34,7 @@ export function ExpenseList({ expenses, draftId, open, seeAll }: {
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState("all");
   const filtered = seeAll ? expenses.slice(0, 5) : expenses.filter(item =>
-    (scope === "all" || scope === item.kind) &&
+    (scope === "all" || scope === item.kind || (scope === "recurring" && item.series)) &&
     [item.title, item.payer, item.category].some(field => field.toLowerCase().includes(query.trim().toLowerCase())));
   return <section className="panel expense-list">
     <header className="row"><h2>{seeAll ? "Recent expenses" : "All expenses"}</h2>
@@ -47,6 +47,7 @@ export function ExpenseList({ expenses, draftId, open, seeAll }: {
       <select aria-label="Expense type" value={scope} onChange={e => setScope(e.target.value)}>
         <option value="all">All types</option><option value="pending">Needs review</option>
         <option value="shared">Shared</option><option value="personal">Personal</option>
+        <option value="recurring">Recurring</option>
       </select>
     </div>}
     {filtered.length === 0 && <p className="empty">No matching expenses. Try a different filter or month.</p>}
@@ -55,7 +56,7 @@ export function ExpenseList({ expenses, draftId, open, seeAll }: {
       return <button className="expense" key={item.id} onClick={() => open(item)}>
         <span className={"expense-icon " + item.category.toLowerCase()}><Icon/></span>
         <span className="expense-name"><strong>{item.title}</strong>
-          <span className="muted small">{dayLabel(item.date)} · {item.payer === "Dana" ? "You" : "Cory"} paid</span>
+          <span className="muted small">{dayLabel(item.date)} · {item.payer === "Dana" ? "You" : "Cory"} paid {item.series && <Repeat2 aria-label="Recurring"/>}</span>
         </span>
         <span className={"type " + item.kind}>{item.id === draftId ? "In review" :
           item.kind === "pending" ? "To split" : item.kind === "personal" ? "Personal" : "Shared"}</span>
@@ -115,7 +116,8 @@ export function Replay({ ledger, back, start }: { ledger: Ledger; back: () => vo
     <button className="secondary" onClick={back}>Go to overview <ArrowRight/></button>
   </section>;
   const expense = expenses.find(e => e.id === step.id);
-  const subject = expense ? expense.title + " · " + money(expense.cents) :
+  const series = expenses.find(e => e.series === step.id);
+  const subject = series ? series.title + " · Monthly series" : expense ? expense.title + " · " + money(expense.cents) :
     months[periodKeys.findIndex(month => month === step.id)] + " budget";
   const final = totals(expenses).shared;
   const after = final - steps.slice(index + 1).reduce((n, s) => n + s.change, 0);
