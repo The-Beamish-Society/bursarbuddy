@@ -3,14 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
-    "start": "next start",
-    "seed": "tsx prisma/seed.ts"
+    "start": "next start --hostname 127.0.0.1",
+    "seed": "tsx prisma/seed.ts",
+    "demo": "node scripts/build-demo.mjs",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit --incremental false"
   },
   "dependencies": {
     "@prisma/client": "^6.1.0",
     "bcryptjs": "^2.4.3",
+    "lucide-react": "1.32.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -20,6 +24,7 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
+    "esbuild": "0.28.1",
     "prisma": "^6.1.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"

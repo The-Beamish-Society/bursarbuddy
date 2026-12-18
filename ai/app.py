@@ -8,7 +8,7 @@ from flask import Flask, jsonify, request
 app = Flask(__name__)
 
 DATABASE_URL = os.environ["DATABASE_URL"]
-MODEL_API_BASE = os.environ.get("MODEL_API_BASE", "https://api.openai.com/v1")
+MODEL_API_BASE = os.environ.get("MODEL_API_BASE")
 MODEL_API_KEY = os.environ.get("MODEL_API_KEY", "sk-local-dev-not-a-real-key")
 
 
@@ -42,6 +42,13 @@ def summarize():
             (user_id, user_id),
         )
         shared_expenses = cur.fetchall()
+
+        if not MODEL_API_BASE:
+            from local_summary import summarize_locally
+
+            cur.close()
+            conn.close()
+            return jsonify({"summary": summarize_locally(my_expenses, shared_expenses)})
 
         lines = ""
         for description, cents in my_expenses + shared_expenses:

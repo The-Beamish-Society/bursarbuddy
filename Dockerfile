@@ -5,11 +5,11 @@ WORKDIR /app
 RUN apk add --no-cache openssl
 
 COPY package.json package-lock.json* ./
-RUN npm install
+RUN npm ci
 
 COPY . .
 RUN npx prisma generate
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "npx prisma db push --skip-generate && npm run seed && npm run dev -- --hostname 0.0.0.0"]
+CMD ["sh", "-c", "npx prisma db push --skip-generate && npm run seed && npx next dev --hostname 0.0.0.0"]

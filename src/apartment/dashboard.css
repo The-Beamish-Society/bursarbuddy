@@ -1,0 +1,287 @@
+body:has(.apartment) { margin: 0; background: #f6f6fb; }
+.apartment {
+  --ink: #20203c;
+  --muted: #686a82;
+  --accent: #6141d7;
+  --soft: #f2efff;
+  --line: #e8e8f0;
+  --space: 24px;
+  min-height: 100vh;
+  color: var(--ink);
+  font: 15px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.apartment * { box-sizing: border-box; }
+.apartment :is(h1,h2,h3,p,ol) { margin: 0; }
+.apartment h1 { font-size: 32px; letter-spacing: -1.3px; line-height: 1.25; font-weight: 740; }
+.apartment h2 { font-size: 20px; line-height: 1.3; font-weight: 700; letter-spacing: -.58px; }
+.apartment h3 { font-size: 17px; line-height: 1.35; letter-spacing: -.4px; }
+.apartment strong { font-weight: 640; }
+.apartment :is(button,input,select) { font: inherit; color: inherit; }
+.apartment button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0; background: none; border: 0; border-radius: 10px; cursor: pointer;
+  font-size: 14px; font-weight: 570; transition: background-color .16s, color .16s;
+}
+.apartment button:disabled { opacity: .46; cursor: default; }
+.apartment :focus-visible, .apartment .period:focus-within {
+  outline: 3px solid #9277fb; outline-offset: 3px;
+}
+.apartment .lucide { width: 18px; height: 18px; stroke-width: 1.9; flex-shrink: 0; }
+.apartment .muted { color: var(--muted); }
+.apartment .small { font-size: 13px; line-height: 1.5; }
+.apartment .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.apartment .container { width: min(1152px, 91%); margin-inline: auto; }
+.apartment .site-header { background: #fff; border-bottom: 1px solid var(--line); }
+.apartment .toolbar { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.apartment .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 760; letter-spacing: -1px; font-size: 23px; }
+.apartment nav { display: flex; gap: 6px; align-items: center; }
+.apartment nav button { padding: 11px 15px; color: #61647b; }
+.apartment nav button:hover, .apartment .icon-button:hover, .apartment button.expense:hover { background: #f7f7fc; color: var(--accent); }
+.apartment nav [aria-current="page"], .apartment nav [aria-current="page"]:hover { color: var(--accent); background: var(--soft); }
+.apartment .avatar { border-radius: 50%; width: 32px; height: 32px; flex-shrink: 0; }
+.apartment .profile { gap: 7px; }
+.apartment .profile span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-right: 12px; }
+.apartment .profile .avatar { height: 37px; width: 37px; }
+.apartment .profile .lucide { width: 16px; height: 16px; }
+.apartment .heading { display: flex; justify-content: space-between; align-items: center; padding: 35px 0 25px; gap: 16px; }
+.apartment .actions { display: flex; gap: 12px; }
+.apartment .primary, .apartment .secondary, .apartment .period {
+  border-radius: 11px; padding: 0 17px; height: 44px; flex-shrink: 0; font-size: 14px; font-weight: 600;
+}
+.apartment .primary { background: var(--accent); color: white; box-shadow: 0 2px 4px #49359f20, inset 0 1px 1px #ffffff18; }
+.apartment .primary:hover:enabled { background: #4a30b8; }
+.apartment .secondary, .apartment .period { border: 1px solid #dedee9; background: white; box-shadow: 0 1px 2px #27245305; }
+.apartment .secondary:hover:enabled, .apartment .period:hover { background: #f9f8ff; border-color: #cac5e3; }
+.apartment .period { display: flex; align-items: center; gap: 10px; position: relative; color: #464760; font-weight: 540; }
+.apartment .period .lucide { width: 16px; }
+.apartment .period select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.apartment .text-button, .apartment a { color: var(--accent); font-weight: 600; font-size: 14px; }
+.apartment .text-button:hover, .apartment .suggestions button:hover { color: #39228a; text-decoration: underline; }
+.apartment .text-button .lucide { width: 16px; }
+.apartment .icon-button { width: 34px; height: 34px; border-radius: 50%; color: var(--muted); }
+.apartment .workspace { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(345px, 1fr); gap: var(--space); align-items: start; }
+.apartment .column { display: grid; gap: var(--space); min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.apartment .panel { background: white; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 3px 10px #27245304, 0 2px 3px #27245303; padding: 25px 27px; min-width: 0; }
+.apartment .overview-card {
+  overflow: hidden; position: relative; border-radius: 21px; isolation: isolate;
+  color: #fff; background: radial-gradient(ellipse at 105% 85%, #b696ff, transparent 57%),
+    linear-gradient(114deg,#4932b1 2%,#6345d3 45%,#9073e8);
+}
+.apartment .apartment-art { z-index: -1; position: absolute; right: 0; bottom: 0; width: 55%; max-height: 100%; }
+.apartment .summary { padding: 28px 33px 26px; }
+.apartment .summary h2 { font-size: 16px; font-weight: 530; color: #eeeaff; letter-spacing: -.1px; }
+.apartment .total { display: block; font-size: clamp(38px, 3.7vw, 50px); line-height: 1.18; letter-spacing: -1.9px; margin: 5px 0 12px; font-weight: 690; }
+.apartment .balance { display: inline-flex; border-radius: 30px; background: #ffffff26; color: white; font-size: 13px; font-weight: 560; padding: 5px 12px; }
+.apartment .breakdown { display: flex; margin-top: 24px; gap: 25px; }
+.apartment .breakdown div + div { border-left: 1px solid #ffffff42; padding-left: 25px; }
+.apartment .breakdown span { font-size: 13px; color: #e5dfff; }
+.apartment .breakdown strong { font-size: 19px; display: block; letter-spacing: -.45px; }
+.apartment .expense-list { padding: 0; overflow: hidden; }
+.apartment .expense-list header { padding: 23px 26px 10px; }
+.apartment .expense {
+  display: grid; width: 100%; padding: 0 26px; gap: 14px;
+  grid-template-columns: auto minmax(0,1fr) auto minmax(78px,auto) auto;
+  text-align: left; border-radius: 0; min-height: 70px; position: relative;
+}
+.apartment .expense + .expense::before { content: ""; position: absolute; height: 1px; inset: 0 26px auto; background: #efeff5; }
+.apartment .expense:last-child { margin-bottom: 8px; }
+.apartment .expense-icon { border-radius: 13px; width: 42px; height: 42px; display: grid; place-items: center; }
+.apartment .expense-icon .lucide { width: 21px; height: 21px; }
+.apartment .groceries { background: #e1f5ec; color: #247c61; }
+.apartment .dining { background: #ffece0; color: #b85c2c; }
+.apartment .school { background: #f6e6f6; color: #9648a3; }
+.apartment .housing { background: #eee9fd; color: #7353d6; }
+.apartment .utilities { background: #e4f0ff; color: #3476bd; }
+.apartment .other { background: #fff3d8; color: #b28323; }
+.apartment .expense-name { display: grid; font-size: 15px; gap: 1px; min-width: 0; }
+.apartment .expense-name strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.apartment .expense-name .muted { font-weight: 420; }
+.apartment .expense > strong { text-align: right; letter-spacing: -.24px; font-size: 15px; }
+.apartment .type { justify-self: end; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 560; white-space: nowrap; }
+.apartment .shared { background: #e7f7ef; color: #21725b; }
+.apartment .personal { background: #f1f2f7; color: #65677b; }
+.apartment .pending { color: #8e5411; background: #fff1d7; }
+.apartment .chevron { width: 15px; color: #9b9eb1; }
+.apartment .assistant { background: linear-gradient(168deg,#faf9ff 0,#fff 32%); padding: 25px; }
+.apartment .assistant-heading { display: flex; align-items: center; gap: 12px; }
+.apartment .assistant-heading h2 { font-size: 21px; }
+.apartment .buddy-icon { width: 50px; height: 48px; }
+.apartment .assistant-heading .icon-button { margin-left: auto; }
+.apartment .assistant-heading .lucide { width: 20px; height: 20px; }
+.apartment .intro { margin: 21px 0 19px; line-height: 1.6; color: #484963; }
+.apartment .split-preview { padding: 18px; border: 1px solid #e4def9; background: #f9f8ff; border-radius: 16px; }
+.apartment .receipt { font-size: 16px; letter-spacing: -.25px; }
+.apartment .receipt div { min-width: 0; overflow-wrap: anywhere; }
+.apartment .receipt > strong { white-space: nowrap; }
+.apartment .receipt .muted { margin-top: 3px; letter-spacing: normal; }
+.apartment .split-preview .receipt { border-bottom: 1px dashed #d8d1ec; padding-bottom: 16px; }
+.apartment .shares { display: grid; gap: 13px; }
+.apartment .split-preview .shares { margin: 17px 0 20px; }
+.apartment .person-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 530; }
+.apartment .person-row strong { margin-left: auto; font-size: 15px; }
+.apartment .split-preview .primary { width: 100%; }
+.apartment .questions { display: grid; gap: 14px; padding-top: 24px; }
+.apartment .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+.apartment .suggestions button { padding: 7px 11px; color: #5a42b6; background: #f3f0ff; border-radius: 20px; font-size: 12px; }
+.apartment .ask, .apartment .search { position: relative; display: flex; align-items: center; }
+.apartment .ask input { padding-right: 48px; height: 49px; border-radius: 14px; }
+.apartment .ask button { position: absolute; right: 7px; width: 34px; height: 34px; background: var(--accent); color: white; }
+.apartment .answer, .apartment .rule { background: #f4f2fd; padding: 15px; border-radius: 14px; color: #423773; font-size: 14px; }
+.apartment .page-footer { padding: 22px 2px 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+.apartment .page-footer span { display: flex; gap: 7px; align-items: center; }
+.apartment .page-footer .lucide { width: 15px; }
+.apartment .page-footer button { white-space: nowrap; font-size: 13px; }
+.apartment .caught-up, .apartment .empty { display: grid; justify-items: center; text-align: center; gap: 12px; padding: 34px 16px; color: var(--muted); }
+.apartment .caught-up h3, .apartment .empty h2 { color: var(--ink); }
+.apartment .caught-up > .lucide, .apartment .empty > .lucide { height: 36px; width: 36px; color: var(--accent); }
+.apartment dialog { padding: 0; color: var(--ink); width: min(472px, 94vw); max-height: 91dvh; border-radius: 22px; border: 0; box-shadow: 0 25px 70px #140f4938; }
+.apartment dialog::backdrop { background: #18143966; backdrop-filter: blur(3px); }
+.apartment .dialog-body { padding: 25px 28px 28px; }
+.apartment .dialog-body header { margin-bottom: 20px; }
+.apartment .dialog-body .receipt { background: #f6f6fb; border-radius: 14px; padding: 14px 17px; }
+.apartment .dialog-body .shares { padding-inline: 4px; }
+.apartment .dialog-body footer { display: flex; align-items: center; gap: 14px; justify-content: flex-end; }
+.apartment .dialog-body .text-button { margin-right: auto; }
+.apartment .dialog-body label, .apartment legend { font-size: 14px; font-weight: 570; }
+.apartment .stack { display: grid; gap: 18px; grid-template-columns: minmax(0,1fr); }
+.apartment .fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+.apartment input:not([type="checkbox"],[type="radio"]), .apartment select {
+  display: block; min-width: 0; width: 100%; border: 1px solid #dcdde8; border-radius: 11px;
+  font-size: 14px; font-weight: 430; background: white; min-height: 44px; padding: 9px 12px;
+}
+.apartment input::placeholder { color: #77788e; }
+.apartment .ask input[type], .apartment .ask input:not([type]) { padding-right: 50px; }
+.apartment input:is([type="radio"],[type="checkbox"]) { accent-color: var(--accent); height: 18px; width: 18px; flex-shrink: 0; margin: 0; }
+.apartment .dialog-body :is(input:not([type="radio"],[type="checkbox"]), select) { margin-top: 5px; }
+.apartment .dialog-body select:disabled { opacity: .6; }
+.apartment fieldset { padding: 0; margin: 0; border: 0; display: grid; gap: 9px; }
+.apartment legend { margin-bottom: 8px; padding: 0; }
+.apartment .dialog-body .choice, .apartment .check-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; }
+.apartment .dialog-body .choice { padding: 13px; border: 1px solid #dfdfea; border-radius: 10px; font-weight: 480; }
+.apartment .dialog-body .choice:has(:checked) { background: #f8f6ff; border-color: #8a74db; }
+.apartment .approval + .approval { border-top: 1px solid var(--line); }
+.apartment .rule p, .apartment .account-links p { margin: 5px 0; }
+.apartment .account-links div { display: flex; gap: 14px; }
+.apartment .error { font-size: 14px; color: #ad2323; }
+.apartment .storage { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; color: #724419; background: #ffefd7; border-radius: 12px; padding: 12px 15px; }
+.apartment .toast { display: flex; align-items: center; gap: 15px; padding: 12px 16px; color: white; background: #292548; border-radius: 13px; box-shadow: 0 6px 25px #1912392b; position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); bottom: 23px; max-width: 95%; width: max-content; font-size: 14px; }
+.apartment .toast button { color: #dfd4ff; padding: 3px; white-space: nowrap; }
+.apartment .filters { display: flex; gap: 10px; padding: 10px 26px; }
+.apartment .filters select { width: auto; }
+.apartment .search { flex: 1; min-width: 0; }
+.apartment .search input[type="search"] { padding-left: 38px; }
+.apartment .search .lucide { position: absolute; left: 12px; color: var(--muted); }
+.apartment .roommates > p { margin-top: 8px; }
+.apartment .members { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 25px 0; }
+.apartment .members article { padding: 20px; background: #f7f7fc; border-radius: 15px; }
+.apartment .members h3 { margin: 6px 0 15px; }
+.apartment .members .avatar { width: 48px; height: 48px; }
+.apartment .members .row { margin-top: 5px; font-size: 14px; }
+.apartment .category { margin-top: 16px; font-size: 14px; }
+.apartment progress { display: block; margin-top: 5px; height: 7px; border: 0; background: #efecfa; width: 100%; border-radius: 6px; overflow: hidden; accent-color: var(--accent); }
+.apartment progress::-webkit-progress-bar { background: #efecfa; }
+.apartment progress::-webkit-progress-value { background: #8166e5; border-radius: 6px; }
+.apartment .replay-detail { margin: 20px 0; background: #f7f6fd; padding: 22px; border-radius: 15px; overflow-wrap: anywhere; }
+.apartment .replay-detail h3 { margin: 8px 0; }
+.apartment .impact { padding-top: 15px; margin-top: 18px; border-top: 1px solid #e0dff1; }
+.apartment .impact strong { display: flex; align-items: center; gap: 12px; color: var(--accent); margin-top: 4px; }
+.apartment .replay ol { list-style: none; padding: 0; margin-top: 22px; }
+.apartment .replay li button { width: 100%; text-align: left; justify-content: flex-start; gap: 12px; padding: 11px; }
+.apartment .replay li button[aria-current], .apartment .replay li button:hover { color: var(--accent); background: #f5f3ff; }
+.apartment .replay li span { display: grid; place-items: center; background: #eae5fc; border-radius: 50%; width: 28px; height: 28px; flex-shrink: 0; }
+.apartment .replay li .lucide { margin-left: auto; }
+@media (max-width: 1050px) {
+  .apartment { --space: 18px; }
+  .apartment .container { width: 94%; }
+  .apartment nav { gap: 2px; }
+  .apartment nav button { padding: 10px; }
+  .apartment .profile span { margin-right: 2px; }
+  .apartment .workspace { grid-template-columns: minmax(0,1.6fr) minmax(320px,1fr); }
+  .apartment .assistant { padding: 20px; }
+  .apartment .summary { padding: 26px; }
+  .apartment .expense { padding-inline: 18px; gap: 10px; }
+  .apartment .expense-list header { padding-inline: 18px; }
+  .apartment .breakdown { gap: 14px; }
+  .apartment .breakdown div + div { padding-left: 14px; }
+  .apartment .split-preview { padding: 15px; }
+}
+@media (max-width: 880px) {
+  .apartment .container { width: min(92%,690px); }
+  .apartment .toolbar { flex-wrap: wrap; gap: 12px; padding: 16px 0 10px; }
+  .apartment nav { order: 3; width: 100%; justify-content: space-between; }
+  .apartment nav button { flex: 1; }
+  .apartment .workspace { display: flex; flex-direction: column; align-items: stretch; }
+  .apartment .column { display: contents; }
+  .apartment .workspace:has(.overview-card) .expense-list { order: 3; }
+  .apartment .heading { padding-top: 24px; padding-bottom: 20px; }
+  .apartment .heading h1 { font-size: 28px; }
+  .apartment .questions { padding-top: 17px; }
+  .apartment .split-preview .shares { gap: 9px; margin: 12px 0 16px; }
+  .apartment .intro { margin: 12px 0 15px; }
+  .apartment .apartment-art { width: 52%; }
+}
+@media (max-width: 635px) {
+  .apartment { --space: 15px; }
+  .apartment .brand { font-size: 20px; gap: 6px; }
+  .apartment .brand svg, .apartment .profile .avatar { width: 32px; height: 32px; }
+  .apartment .profile { gap: 4px; }
+  .apartment .profile span { font-size: 12px; gap: 4px; margin-right: 4px; }
+  .apartment .toolbar { padding-top: 12px; }
+  .apartment nav button { padding: 7px 2px; font-size: 12px; gap: 4px; flex-direction: column; }
+  .apartment .heading { flex-wrap: wrap; padding: 20px 0 17px; gap: 14px; }
+  .apartment .actions { width: 100%; gap: 10px; }
+  .apartment .actions > * { flex-grow: 1; justify-content: center; padding-inline: 8px; height: 41px; font-size: 13px; gap: 6px; }
+  .apartment .overview-card { border-radius: 17px; }
+  .apartment .summary { padding: 22px 20px; }
+  .apartment .summary h2 { font-size: 14px; }
+  .apartment .total { font-size: clamp(30px,8vw,38px); letter-spacing: -1px; }
+  .apartment .breakdown { margin-top: 18px; gap: 11px; }
+  .apartment .breakdown span { font-size: 12px; }
+  .apartment .breakdown strong { font-size: 16px; }
+  .apartment .breakdown div + div { padding-left: 11px; }
+  .apartment .balance { font-size: 12px; }
+  .apartment .panel { border-radius: 17px; }
+  .apartment .expense { grid-template-columns: auto minmax(0,1fr) auto; grid-template-rows: auto auto; gap: 2px 10px; padding: 12px 16px; }
+  .apartment .expense-name, .apartment .expense-icon { grid-row: span 2; }
+  .apartment .expense-name, .apartment .expense > strong { font-size: 14px; }
+  .apartment .expense > strong { grid-area: 1 / 3; }
+  .apartment .expense-icon { width: 38px; height: 38px; }
+  .apartment .expense .type { font-size: 11px; padding: 2px 8px; }
+  .apartment .expense .chevron { display: none; }
+  .apartment h2 { font-size: 18px; }
+  .apartment .assistant, .apartment .roommates, .apartment .replay { padding: 18px; }
+  .apartment .members { gap: 10px; }
+  .apartment .members article { padding: 12px; }
+  .apartment .members .row { flex-wrap: wrap; gap: 2px 6px; font-size: 13px; }
+  .apartment .members h3 { font-size: 15px; }
+  .apartment .filters { padding-inline: 14px; flex-wrap: wrap; }
+  .apartment .filters select { width: 100%; }
+  .apartment .filters .search { flex-basis: 100%; }
+  .apartment .page-footer { flex-direction: column; text-align: center; }
+  .apartment .dialog-body { padding: 18px; }
+  .apartment .dialog-body footer { gap: 10px; }
+  .apartment .stack { gap: 14px; }
+  .apartment .secondary, .apartment .primary { padding-inline: 12px; font-size: 13px; }
+  .apartment .dialog-body input:not([type="checkbox"],[type="radio"]), .apartment .dialog-body select, .apartment .ask input:not([type]) { font-size: 16px; }
+  .apartment .dialog-body input[type="date"] { padding-inline: 4px; }
+  .apartment .suggestions { gap: 6px; }
+  .apartment .suggestions button { font-size: 12px; padding-inline: 9px; }
+  .apartment .toast { font-size: 13px; gap: 9px; }
+  .apartment .toast button { font-size: 13px; }
+}
+@media (max-width: 420px) {
+  .apartment .apartment-art { right: -20px; }
+  .apartment .fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .apartment .brand { font-size: 18px; }
+  .apartment .profile span .lucide { display: none; }
+  .apartment .summary { padding-inline: 16px; }
+}
+.apartment .budget { padding: 21px 25px; }
+.apartment .budget h2 { font-size: 17px; }
+.apartment .budget progress { margin: 16px 0 10px; height: 9px; }
+.apartment .budget .text-button { font-size: 13px; }
+.apartment .budget .lucide { height: 14px; }
+.apartment .budget:has(.error) progress::-webkit-progress-value { background: #c56440; }
+@media (max-width: 880px) { .apartment .budget { order: 4; } }

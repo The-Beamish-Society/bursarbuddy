@@ -19,25 +19,41 @@
 
 ---
 
-Keep track of where your money actually goes at school — dining dollars, textbooks,
-that work-study paycheck, and the endless Venmo splits with your roommates.
+## Apartment 4B
 
-## Features
+Dana and Cory share a student apartment. Try the same $84.32 grocery bill under two different approval rules. The demo starts with 32 fictional expenses from September through December 2026. No account, payment service or model credential is needed.
 
-- Log expenses and income, categorize them, see where it's going
-- Split shared costs with roommates and settle up
-- Snap a photo of a receipt instead of typing it in
-- Ask for a plain-English summary of your month
+### Open the demo
 
-## Running locally
+With Node.js 22 or later, npm and Python 3 available, run these commands.
 
-```bash
-docker compose up
+```sh
+make setup
+make demo
 ```
 
-The app comes up on `http://localhost:3000` with a seeded database.
+Open [build/Apartment-4B.html](build/Apartment-4B.html) in a browser. Once built, the file works offline without a server. You can also run `npm run dev` and visit [the local app](http://127.0.0.1:3000).
+
+### First exercise
+
+1. Choose **Review split** on the Kroger bill. Each roommate's share is $42.16.
+2. Choose the rule where each roommate approves both shares and prepare a draft.
+3. Approve only Dana’s own share and Cory’s own share. Check why the split is on hold.
+4. Cancel the draft. Pick the rule where each approves only their own share and repeat those two choices.
+5. Select **Record split**. December shared spending increases from $1,503.50 to $1,587.82. Open **Replay** to compare the decisions.
+
+You play both roommates. Buddy is a local, rule-based assistant. It can explain spending, approvals and outstanding balances. It never sends a question to a model. A pending bill changes the shared balance only after confirmation. For odd amounts, the person who paid takes the extra cent.
+
+Use **Expenses** to search and filter the ledger, **Roommates** to compare contributions, and **Edit** on the shared budget to change a monthly limit. The month selector also offers the full fall semester. The dashboard saves decisions in browser storage when available. The file and the web app have separate storage. **Reset demo** clears only the demo’s saved activity.
+
+### Account workspace
+
+The original database-backed routes remain available through **Local demo** in the web app. They are separate from the Apartment 4B simulation. Start that workspace with `docker compose up --build` and open [localhost:3000](http://localhost:3000). Compose publishes only loopback ports. Its default account summary is computed locally from all recorded dates. Keep all data fictional.
+
+### Development
+
+Run `make check` for type checking, ledger and summary tests, the standalone build and the Next.js production build. These checks do not require a running database. The React dashboard is shared between both editions. `src/apartment/ledger.ts` defines the initial data, approval decisions and replay history.
 
 ## License
 
-[MIT](LICENSE) — with the warning above restated in the license header, so it
-travels with any copy or fork.
+[MIT](LICENSE) with the training warning included in the license header.
