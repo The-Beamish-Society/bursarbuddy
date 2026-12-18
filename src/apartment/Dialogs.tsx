@@ -135,7 +135,7 @@ export function ExpenseDialog({ expense, ledger, initialRule = "own", dispatch, 
             <span>{rules[value]}</span>
           </label>)}
         </fieldset>
-        {issues.length ? <p role="alert">{issues.join(" ")}</p> : <PlanReview plan={plan} date={expense.date}/>}
+        {issues.length ? <p role="alert">{issues.map(issue => issue.message).join(" ")}</p> : <PlanReview plan={plan} date={expense.date}/>}
         <p className="muted small">You’ll play both roommates. Preparing a draft won’t change balances.</p>
         <button className="primary" disabled={issues.length > 0} onClick={() => dispatch({ type: "draft", id: expense.id, rule, plan })}>
           Prepare split <ArrowRight/></button>

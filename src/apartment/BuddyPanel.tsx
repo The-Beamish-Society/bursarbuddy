@@ -78,7 +78,7 @@ export function Assistant({ expenses, ledger, period, open, replay }: {
     </div>}
     <div className="questions">
       <div className="suggestions">
-        {(turns.length ? ["Split a bill", "Budget check", "What changed?"] : ["Who owes what?", "Approval rules", "Budget check"])
+        {(turns.length ? ["Split a bill", "Budget", "What changed?"] : ["Who owes what?", "Approvals", "Budget"])
           .map(q => <button key={q} onClick={() => send(q)}>{q}</button>)}
       </div>
       <form className="ask" onSubmit={event => { event.preventDefault(); send(message); }}>

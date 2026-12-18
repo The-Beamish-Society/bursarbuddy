@@ -310,3 +310,49 @@ body:has(.apartment) { margin: 0; background: #f6f6fb; }
 .apartment .bill-options button { display: flex; justify-content: space-between; text-align: left; color: var(--ink); background: #fff; border: 1px solid #e4def9; padding: 10px 12px; overflow-wrap: anywhere; }
 .apartment .bill-options button:hover { border-color: var(--accent); color: var(--accent); }
 .apartment .bill-options .small { display: block; font-weight: 450; }
+.apartment .case { display: grid; gap: 19px; }
+.apartment .case-heading { justify-content: start; }
+.apartment .case-heading .expense-icon { width: 51px; height: 51px; border-radius: 15px; }
+.apartment .case-heading h2 { font-size: 23px; }
+.apartment .case > p { color: #4c4d65; }
+.apartment .case > button { justify-self: end; }
+.apartment .request { border: 1px solid var(--line); border-radius: 15px; padding: 17px 20px; font-size: 14px; }
+.apartment .request .row { font-size: 16px; }
+.apartment .request p, .apartment .feedback p { margin-top: 7px; }
+.apartment .handoff { border-radius: 15px; background: #f7f5ff; padding: 18px 20px 9px; }
+.apartment .handoff h3, .apartment .feedback h3 { display: flex; align-items: center; gap: 8px; }
+.apartment .handoff h3 { color: #5439b2; margin-bottom: 5px; }
+.apartment .review-line { padding: 10px 0; display: grid; grid-template-columns: 134px 1fr; gap: 4px 15px; font-size: 14px; }
+.apartment .review-line + .review-line { border-top: 1px solid #e5e0f8; }
+.apartment .review-line .correction { display: flex; gap: 5px; margin-top: 5px; font-weight: 600; color: #207554; }
+.apartment .decisions { grid-template-columns: 1fr 1fr; min-width: 0; }
+.apartment .decisions .choice { display: flex; gap: 9px; line-height: 1.3; align-items: center; padding: 12px; font-size: 14px; cursor: pointer; border: 1px solid #dfdfea; border-radius: 11px; }
+.apartment .decisions .choice:has(:checked) { color: var(--accent); border-color: var(--accent); background: #f8f6ff; }
+.apartment .feedback { padding: 18px; border-radius: 14px; font-size: 14px; }
+.apartment .feedback.right { color: #145942; background: #e7f7ee; }
+.apartment .feedback.missed { color: #804916; background: #fff3e0; }
+.apartment .case-list progress { margin: 17px 0 14px; }
+.apartment .case-list > button { display: flex; padding: 12px; justify-content: start; width: 100%; gap: 12px; }
+.apartment .case-list > button:hover, .apartment .case-list > button[aria-current] { background: var(--soft); color: var(--accent); }
+.apartment .case-list > button span { width: 26px; height: 26px; display: grid; place-items: center; background: #f3f3f8; border-radius: 50%; font-size: 13px; }
+.apartment .case-list > button[aria-current] span { background: var(--accent); color: white; }
+.apartment .case-list > button svg { margin-left: auto; }
+.apartment .case-score { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 18px; }
+.apartment .case-score p { margin-top: 8px; }
+.apartment .case-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 15px; }
+.apartment .case-score a { display: inline-flex; gap: 6px; align-items: center; text-decoration: none; }
+.apartment .case-tools :is(a,button) { font-size: 13px; }
+.apartment .case-tools .lucide { width: 15px; }
+.apartment .case-score a:hover { text-decoration: underline; }
+@media (min-width: 881px) and (max-width: 1130px) {
+  .apartment nav button { padding-inline: 9px; }
+  .apartment .profile span { display: none; }
+}
+@media (max-width: 635px) {
+  .apartment nav button { font-size: 11px; padding-inline: 0; }
+  .apartment .case, .apartment .case-list { padding: 17px; }
+  .apartment .case { gap: 15px; }
+  .apartment .review-line, .apartment .decisions { grid-template-columns: 1fr; }
+  .apartment .handoff, .apartment .request { padding: 14px; }
+  .apartment .handoff { padding-bottom: 4px; }
+}

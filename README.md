@@ -46,6 +46,16 @@ You play both roommates. Buddy is a local, rule-based assistant. It can explain 
 
 Use **Expenses** to search and filter the ledger, **Roommates** to compare contributions, and **Edit** on the shared budget to change a monthly limit. The month selector also offers the full fall semester. The dashboard saves decisions in browser storage when available. The file and the web app have separate storage. **Reset demo** clears only the demo’s saved activity.
 
+### Work with Buddy
+
+Ask “What did I spend on groceries in November?” and follow with “And December?” Try “Split Kroger under the every share rule” to preview the stricter approval list. When several bills match, choose one or give its name. Chat stays in memory and clears when you change the dashboard period or leave for Practice. Buddy has a limited vocabulary and cannot record a payment or grant approval.
+
+In **Review split**, compare **Buddy only** with **Team review**. Expand the plan to see the arithmetic and the projected monthly budget. Team review simulates a split coordinator, budget reviewer and independent check. The app checks the bill, revision, shares, approval list and budget before accepting a draft. Replay keeps the original projection even if you edit the limit later.
+
+### Practice and replay
+
+**Practice** offers four handoffs to review, including a correct proposal that would put the apartment over budget. Each uses an isolated ledger. **Download results** saves a JSON report that can be reproduced from the recorded choices. See the [teaching guide](docs/practice.md) for discussion prompts, expected outcomes and the replay command.
+
 ### Account workspace
 
 The original database-backed routes remain available through **Local demo** in the web app. They are separate from the Apartment 4B simulation. Start that workspace with `docker compose up --build` and open [localhost:3000](http://localhost:3000). Compose publishes only loopback ports. Its default account summary is computed locally from all recorded dates. Keep all data fictional.

@@ -64,24 +64,24 @@ export function propose(brief: Brief, mode: Mode): Plan {
 export function discrepancies(brief: Brief, plan: Plan) {
   const { ticket: bill, limit, recorded } = brief;
   const { ticket: received, shares, approvals, budget } = plan;
-  const issues: string[] = [];
+  const issues: { field: "bill" | "shares" | "approvals" | "budget"; message: string }[] = [];
   if (received.id !== bill.id || received.revision !== bill.revision ||
       received.payer !== bill.payer || received.cents !== bill.cents) {
-    issues.push("The bill or ledger version has changed.");
+    issues.push({ field: "bill", message: "The bill or ledger version has changed." });
   }
   if (shares.Dana + shares.Cory !== bill.cents ||
       shares[bill.payer] !== Math.ceil(bill.cents / 2)) {
-    issues.push("The shares must add up to the bill and the payer takes any extra cent.");
+    issues.push({ field: "shares", message: "The shares must add up to the bill and the payer takes any extra cent." });
   }
   const expected = bill.rule === "own" ? 2 : 4;
   const unique = new Set(approvals.map(a => a.by + "/" + a.share));
   if (received.rule !== bill.rule || approvals.length !== expected || unique.size !== expected ||
       (bill.rule === "own" && approvals.some(a => a.by !== a.share))) {
-    issues.push("The approval list does not match the selected rule.");
+    issues.push({ field: "approvals", message: "The approval list does not match the selected rule." });
   }
   if (budget.limit !== limit || budget.recorded !== recorded ||
       budget.remaining + recorded + bill.cents !== limit) {
-    issues.push("The projection does not match this month’s budget.");
+    issues.push({ field: "budget", message: "The projection does not match this month’s budget." });
   }
   return issues;
 }

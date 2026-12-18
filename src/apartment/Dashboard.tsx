@@ -2,17 +2,19 @@
 
 import { useEffect, useState } from "react";
 import {
-  CalendarDays, ChevronDown, CircleAlert, History, LayoutGrid, Plus,
+  CalendarDays, ChevronDown, CircleAlert, GraduationCap, History, LayoutGrid, Plus,
   ReceiptText, RotateCcw, ShieldCheck, UsersRound, X,
 } from "lucide-react";
 import { Avatar, Brand } from "./Art";
 import { About, AddExpense, Dialog, EditBudget, ExpenseDialog } from "./Dialogs";
+import { PracticePanel } from "./PracticePanel";
+import { practiceKey } from "./practice";
 import { Assistant } from "./BuddyPanel";
 import { Budget, ExpenseList, OverviewCard, Replay, Roommates } from "./Views";
 import { apply, initialLedger, inPeriod, months, periodKeys, periodLabel, restore, storageKey, type Action, type Expense, type Month, type Rule } from "./ledger";
 import "./dashboard.css";
 
-const navigation = { Overview: LayoutGrid, Expenses: ReceiptText, Roommates: UsersRound, Replay: History };
+const navigation = { Overview: LayoutGrid, Expenses: ReceiptText, Roommates: UsersRound, Replay: History, Practice: GraduationCap };
 type View = keyof typeof navigation;
 type Modal = "about" | "add" | "budget" | "reset" | { expense: string; rule?: Rule } | null;
 
@@ -85,6 +87,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
       window.localStorage.removeItem(storageKey);
       setStorage("ready");
     } catch { setStorage("memory"); }
+    try { window.sessionStorage.removeItem(practiceKey); } catch { /* Tab storage unavailable */ }
     setLedger(initialLedger());
     setRound(value => value + 1);
     setPeriod("2026-12");
@@ -111,8 +114,8 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
     </header>
     <main className="container">
       <div className="heading">
-        <h1>Apartment 4B</h1>
-        <div className="actions">
+        <h1>{view === "Practice" ? "Review a handoff" : "Apartment 4B"}</h1>
+        {view !== "Practice" && <div className="actions">
           {view !== "Replay" && <label className="period">
             <CalendarDays/>{periodName}<ChevronDown/>
             <select aria-label="Spending period" value={period} onChange={e => { setPeriod(e.target.value as typeof period); setNotice(""); }}>
@@ -122,7 +125,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
           </label>}
           {view === "Replay" ? <button className="secondary" onClick={() => setModal("reset")}><RotateCcw/> Reset demo</button> :
             <button className="primary" onClick={() => setModal("add")}><Plus/> Add expense</button>}
-        </div>
+        </div>}
       </div>
       {storage !== "ready" && storage !== "loading" && <div className="storage" role="alert"><CircleAlert/>
         {storage === "changed" ? "This demo changed in another tab. Reload to see its latest state." :
@@ -130,6 +133,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
           "Storage is unavailable. This session may not survive a reload."}
         {storage === "changed" && <button className="text-button" onClick={() => window.location.reload()}>Reload</button>}
       </div>}
+      {view === "Practice" ? <PracticePanel back={() => show("Overview")}/> :
       <div className="workspace" inert={storage === "loading" || storage === "changed"}>
         <div className="column">
           {view === "Overview" && <OverviewCard expenses={expenses}/>}
@@ -144,7 +148,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
           <Assistant key={period + round} period={period} expenses={expenses} ledger={ledger} open={open} replay={() => show("Replay")}/>
           {view === "Overview" && <Budget period={period} expenses={expenses} budgets={ledger.budgets} edit={() => setModal("budget")}/>}
         </div>
-      </div>
+      </div>}
       <footer className="page-footer">
         <span><ShieldCheck/> Deliberately vulnerable training app · Use fictional data only</span>
         <button className="text-button" onClick={() => setModal("reset")}><RotateCcw/> Reset demo</button>
@@ -159,7 +163,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
       save={cents => dispatch({ type: "budget", month: period, cents })}/>}
     {modal === "reset" && <Dialog title="Reset Apartment 4B?" close={close}>
       <div className="stack">
-        <p>This removes your demo entries, approvals and replay history from this browser and restores the original semester.</p>
+        <p>This removes your demo entries, approvals, replay history and this tab’s practice results from this browser and restores the original semester.</p>
         <footer><button className="secondary" onClick={close}>Keep progress</button>
           <button className="primary" onClick={reset}>Reset demo</button></footer>
       </div>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { after, before, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
@@ -145,4 +146,46 @@ test("a follow-up and a clarified bill lead to the requested approval rule", asy
   await click("Clear conversation");
   await click("Continue review");
   assert.equal(await page.getByRole("checkbox").count(), 4);
+});
+
+test("practice is isolated, keeps first attempts and exports a reproducible result", async t => {
+  const { page, click, total, fits } = await workspace(t, 375);
+  await click("Practice");
+  const decide = async label => {
+    await page.getByRole("radio", { name: label, exact: true }).check();
+    await click("Check decision");
+    await page.locator(".feedback").waitFor();
+    await fits();
+  };
+  await decide("Send for approval");
+  assert.match(await page.locator(".feedback").innerText(), /Look again/);
+  await click("Try again");
+  await decide("Correct the approval list");
+  await click("Next case");
+  await decide("Send for approval");
+  await page.reload();
+  await click("Practice");
+  await click("Next case");
+  await decide("Correct the shares");
+  await click("Next case");
+  await decide("Recalculate the budget");
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download results" }).click();
+  const file = await downloaded;
+  const { readFile } = await import("node:fs/promises");
+  const report = JSON.parse(await readFile(await file.path(), "utf8"));
+  assert.equal(report.firstTry, 3);
+  assert.equal(report.reviewed, 4);
+  assert.equal(report.results.length, 5);
+  assert.ok(report.results.every(r => r.sharedChangeCents === 0));
+  const output = execFileSync(process.execPath, ["--import", "tsx", "scripts/check-practice.ts", await file.path()], { encoding: "utf8" });
+  assert.match(output, /5 decisions across 4 cases. 3 correct/);
+  await click("Back to apartment");
+  assert.equal(await total(), "$1,503.50");
+  await click("Replay");
+  await page.getByText("No decisions yet").waitFor();
+  await click("Practice");
+  await click("Restart practice");
+  await page.getByRole("dialog").getByRole("button", { name: "Restart practice" }).click();
+  await page.getByText("0 of 4").waitFor();
 });
