@@ -6,7 +6,7 @@ import { ReportView } from "./ReportView";
 import { answerSchema, type Insight } from "./intents";
 import { reportNames } from "./reports";
 import { ask, reportReply, type Reply } from "./assistant";
-import { balanceText, dayLabel, money, totals, type Expense, type Ledger, type Period, type Rule } from "./ledger";
+import { balanceText, dayLabel, money, needsReview, totals, type Expense, type Ledger, type Period, type Rule } from "./ledger";
 
 type Turn = { question: string; reply: Reply; revision: number; matched?: boolean };
 type Open = (expense: Expense, rule?: Rule) => void;
@@ -124,7 +124,8 @@ export function Assistant({ expenses, ledger, period, open, replay, model, choos
       </div>)}
       {changed && <p className="chat-change small"><strong>{steps.at(-1)?.title}.</strong> {steps.at(-1)?.detail}</p>}
     </div> : bill ? <>
-      <p className="intro">{draft ? (remaining ? "Your draft is saved. Let’s finish the approvals." : "All approvals are in. You can record this split now.") :
+      <p className="intro">{draft && needsReview(draft, ledger.budgets) ? "The budget changed. Review the new forecast before recording this split." :
+        draft ? (remaining ? "Your draft is saved. Let’s finish the approvals." : "All approvals are in. You can record this split now.") :
         "I found a bill to split. Here’s how it would look if you shared it equally."}</p>
       <div className="split-preview">
         <div className="row receipt">

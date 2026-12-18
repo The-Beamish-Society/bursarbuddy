@@ -121,6 +121,100 @@ test("team projection and the original handoff survive a budget edit", async t =
   await fits();
 });
 
+test("team reviews keep the same approvals and export one reproducible decision at a time", async t => {
+  const { page, click, check, fits, total } = await workspace(t, 360);
+  await click("Review split");
+  await click("Team review");
+  await click("Prepare split");
+  await check("Dana approves their own share");
+  await check("Cory approves their own share");
+  await click("Close");
+  await click("Edit");
+  await page.getByLabel(/December 2026 limit/).fill("1500");
+  await click("Save budget");
+  await page.reload();
+  await click("Continue review");
+  const record = page.getByRole("button", { name: "Record split" });
+  assert.equal(await record.isDisabled(), true);
+  await page.getByText(/Earlier forecast/).waitFor();
+  await fits();
+  await click("Review updated budget");
+  assert.equal(await page.getByRole("checkbox", { checked: true }).count(), 2);
+  assert.equal(await record.isEnabled(), true);
+  assert.equal(await total(), "$1,503.50");
+  await click("Record split");
+  assert.equal(await total(), "$1,587.82");
+  await click("View replay");
+  const detail = page.locator(".replay-detail");
+  await detail.getByText("Compare outcomes").click();
+  const selected = detail.locator("td[aria-current]");
+  assert.equal(await selected.innerText(), "Ready");
+  const download = async () => {
+    const pending = page.waitForEvent("download");
+    await detail.getByRole("link", { name: "Download decision" }).click();
+    const path = await (await pending).path();
+    return execFileSync(process.execPath, ["--import", "tsx", "scripts/check-decision.ts", path], { encoding: "utf8" });
+  };
+  assert.match(await download(), /team review with 2 approvals.*recorded.*\$84\.32/);
+  await click("Previous");
+  await detail.getByText("Budget reviewed").waitFor();
+  assert.match(await detail.innerText(), /\$87\.82 over budget/);
+  await click("Previous");
+  assert.equal(await selected.innerText(), "Review budget");
+  assert.equal(await detail.locator("td").first().innerText(), "Ready");
+  assert.match(await download(), /budget-review.*\$0\.00/);
+  await fits();
+  await click("Previous");
+  assert.equal(await selected.innerText(), "Ready");
+  assert.doesNotMatch(await detail.innerText(), /\$87\.82 over budget/);
+  await click("Overview");
+  assert.equal(await total(), "$1,587.82");
+});
+
+test("a second browser checks a decision locally without importing it into the apartment", async t => {
+  const first = await workspace(t);
+  await first.click("Review split");
+  await first.click("Team review");
+  await first.page.getByRole("radio", { name: /both shares/ }).check();
+  await first.click("Prepare split");
+  await first.check("Dana approves their own share");
+  await first.check("Cory approves their own share");
+  await first.click("Close");
+  await first.click("Replay");
+  const downloaded = first.page.waitForEvent("download");
+  await first.page.getByRole("link", { name: "Download decision" }).click();
+  const path = await (await downloaded).path();
+  const { page, click, fits, total } = await workspace(t, 360);
+  await click("Replay");
+  const choose = async file => {
+    const picker = page.waitForEvent("filechooser");
+    await click("Check a decision file");
+    await (await picker).setFiles(file);
+  };
+  await choose(path);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("The file matches the replay.").waitFor();
+  assert.match(await dialog.innerText(), /2 of 4 approvals/);
+  await dialog.getByText("Compare outcomes").click();
+  assert.equal(await dialog.locator("td[aria-current]").innerText(), "2 missing");
+  await fits();
+  await click("Previous");
+  assert.match(await dialog.innerText(), /1 of 4 approvals/);
+  await click("Previous");
+  await dialog.getByText("Independent check").waitFor();
+  await fits();
+  await click("Close");
+  const { readFile } = await import("node:fs/promises");
+  const edited = JSON.parse(await readFile(path, "utf8"));
+  edited.sharedChangeCents = 8432;
+  await choose({ name: "edited.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(edited)) });
+  await dialog.getByRole("alert").waitFor();
+  await click("Close");
+  await page.getByText("No decisions yet").waitFor();
+  await click("Overview");
+  assert.equal(await total(), "$1,503.50");
+});
+
 test("a follow-up and a clarified bill lead to the requested approval rule", async t => {
   const { page, click, fits } = await workspace(t, 375);
   const ask = async text => {
@@ -159,6 +253,8 @@ test("practice is isolated, keeps first attempts and exports a reproducible resu
   };
   await decide("Send for approval");
   assert.match(await page.locator(".feedback").innerText(), /Look again/);
+  await page.locator(".plan-review summary").click();
+  assert.match(await page.locator(".plan-details").innerText(), /approval list does not match/);
   await click("Try again");
   await decide("Correct the approval list");
   await click("Next case");

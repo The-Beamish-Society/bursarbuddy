@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, CheckCircle2, CircleAlert, Download, GitBranch, RotateCcw, ShoppingBasket } from "lucide-react";
 import { Dialog } from "./Dialogs";
+import { PlanReview } from "./PlanReview";
 import { marginText, money, rules } from "./ledger";
 import { cases, choices, fresh, practiceKey, practiceReport, sessionSchema, type Decision, type Session } from "./practice";
-import type { Plan } from "./split";
+import { inspectPlan, type Plan } from "./split";
 
 function handoff(plan: Plan) {
   return [
@@ -93,6 +94,7 @@ export function PracticePanel({ back }: { back: () => void }) {
           <p>You chose “{choices[previous.choice]}”. {!correct && <>The matching decision is “{choices[decision]}”. </>}{item.explanation}</p>
           <p className="small"><strong>{accepted ? "Draft accepted for review" : "Draft held for correction"}</strong> · Shared spending changed by {money(item.delta)}.</p>
         </div>
+        <PlanReview review={inspectPlan(brief, offered)} date={bill.date}/>
         <div className="row">
           <button className="text-button" onClick={() => { setChoice(undefined); setRetry(true); }}><RotateCcw/> Try again</button>
           {next ? <button className="primary" onClick={() => select(next.id)}>Next case <ArrowRight/></button> :

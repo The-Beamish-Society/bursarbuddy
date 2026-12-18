@@ -375,3 +375,30 @@ body:has(.apartment) { margin: 0; background: #f6f6fb; }
 .apartment .report dl div { display: flex; gap: 5px; justify-content: space-between; font-size: 13px; }
 .apartment .report dd { margin: 0; white-space: nowrap; font-weight: 620; }
 .apartment .report select { font-size: 13px; margin-top: 6px; }
+
+.apartment .plan-details .attention { border-color: #db9341; color: #804916; }
+.apartment .budget-change { background: #fff3e0; color: #794314; padding: 13px 15px; border-radius: 12px; }
+.apartment .budget-change p { margin-top: 3px; }
+.apartment .budget-change .secondary { margin-top: 10px; font-size: 13px; }
+.apartment .decision .budget-change { margin: 10px 0; }
+.apartment .decision-files { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 10px; text-align: left; }
+.apartment .file-replay .decision .plan-review { margin: 0; background: #f9f8ff; }
+.apartment .file-replay .comparison td { background: #f7f6fd; }
+.apartment .decision-files > :is(a,button), .apartment .comparison summary {
+  display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600;
+  color: var(--accent); cursor: pointer; text-decoration: none; min-height: 34px;
+}
+.apartment .decision-files > a:hover, .apartment .comparison summary:hover { text-decoration: underline; }
+.apartment .decision-files > :is(a,button) .lucide, .apartment .comparison .lucide { width: 16px; }
+.apartment .comparison { margin-top: 10px; }
+.apartment .comparison summary { list-style: none; }
+.apartment .comparison summary::-webkit-details-marker { display: none; }
+.apartment .comparison[open] summary svg { transform: rotate(180deg); }
+.apartment .comparison table { width: 100%; table-layout: fixed; border-spacing: 3px; font-size: 13px; margin: 8px 0; }
+.apartment .comparison :is(th, td) { padding: 7px 3px; text-align: center; }
+.apartment .comparison th { font-weight: 600; }
+.apartment .comparison th:first-child { text-align: left; }
+.apartment .comparison td { background: white; border-radius: 8px; }
+.apartment .comparison td span { display: block; }
+.apartment .comparison td[aria-current] { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 600; }
+.apartment .comparison p { margin-bottom: 7px; }

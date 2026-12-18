@@ -1,7 +1,7 @@
 import { calculate, type Report } from "./reports";
 import type { Insight } from "./intents";
 import {
-  dayLabel, inPeriod, marginText, money, months, periodKeys, periodLabel, rules, shareOf, totals,
+  dayLabel, inPeriod, marginText, money, months, needsReview, periodKeys, periodLabel, rules, shareOf, totals,
   type Category, type Expense, type Ledger, type Period, type Person, type Rule,
 } from "./ledger";
 
@@ -138,11 +138,13 @@ export function ask(ledger: Ledger, selected: Period, question: string, last?: T
   }
   if (/\b(bills to review|pending total|how many pending bills)\b/.test(text)) return reportReply(ledger, period, "pending", category);
   const split = /\b(split|prepare|pending|draft)\b/.test(text);
-  if (!split && /\b(approv\w*|rules?|consent|confirm\w*|on hold|missing)\b/.test(text)) {
+  if ((!split && /\b(approv\w*|rules?|consent|confirm\w*|missing)\b/.test(text)) || /\bon hold\b/.test(text)) {
     if (!ledger.draft) return { text: "Own share needs two approvals. Reviewing both shares needs four. Each roommate also reviews the other person’s share under that second rule. You confirm the final entry." };
     const missing = ledger.draft.approvals.filter(a => !a.approved).map(a => a.by + " for " + a.share + "’s share");
-    return { text: rules[ledger.draft.rule] + (missing.length ? " Still needed — " + missing.join(", ") + "." :
-      " All approvals are in. Review and confirm to record."), bills: ledger.expenses.filter(e => e.id === ledger.draft!.id) };
+    const approved = missing.length ? " Still needed — " + missing.join(", ") + "." : " All approvals are in.";
+    const next = needsReview(ledger.draft, ledger.budgets) ? " Review the updated budget before recording." :
+      missing.length ? "" : " Review and confirm to record.";
+    return { text: rules[ledger.draft.rule] + approved + next, bills: ledger.expenses.filter(e => e.id === ledger.draft!.id) };
   }
   if (/\b(budget|afford|limit|left|remaining)\b/.test(text)) return reportReply(ledger, period, "budget");
   if (/\b(owes?|balance|settle)\b/.test(text)) return reportReply(ledger, period, "balance");

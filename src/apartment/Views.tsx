@@ -4,7 +4,9 @@ import {
   House, Package, Pencil, Pizza, Repeat2, Search, ShoppingBasket, Wifi, Zap,
 } from "lucide-react";
 import { ApartmentArt, Avatar } from "./Art";
-import { PlanReview } from "./PlanReview";
+import { DecisionFiles } from "./DecisionFile";
+import { DecisionPanel } from "./DecisionPanel";
+import { decisionAt } from "./decision";
 import {
   balanceText, budgetFor, categories, dayLabel, money, months, people, periodKeys, shareOf, totals,
   type Expense, type Ledger, type Month,
@@ -114,7 +116,9 @@ export function Replay({ ledger, back, start }: { ledger: Ledger; back: () => vo
   if (!step) return <section className="panel empty">
     <History/><h2>No decisions yet</h2><p>Prepare a split or add an expense to start your timeline.</p>
     <button className="secondary" onClick={back}>Go to overview <ArrowRight/></button>
+    <DecisionFiles report={null}/>
   </section>;
+  const report = decisionAt(ledger, index);
   const expense = expenses.find(e => e.id === step.id);
   const series = expenses.find(e => e.series === step.id);
   const subject = series ? series.title + " · Monthly series" : expense ? expense.title + " · " + money(expense.cents) :
@@ -126,11 +130,12 @@ export function Replay({ ledger, back, start }: { ledger: Ledger; back: () => vo
     <div className="replay-detail" aria-live="polite">
       <p className="muted small">{subject}</p>
       <h3>{step.title}</h3><p>{step.detail}</p>
-      {step.plan && expense && <PlanReview plan={step.plan} date={expense.date} expanded/>}
+      {report && <DecisionPanel key={report.input.ticket.revision} report={report} expanded={!!step.plan}/>}
       <div className="impact">
         <span className="muted small">Semester shared spending</span>
         <strong>{money(after - step.change)} <ArrowRight/> {money(after)}</strong>
       </div>
+      <DecisionFiles report={report}/>
     </div>
     <div className="row">
       <button className="secondary" disabled={index === 0} onClick={() => setIndex(index - 1)}><ArrowLeft/> Previous</button>

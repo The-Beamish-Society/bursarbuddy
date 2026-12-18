@@ -48,15 +48,31 @@ function coordinate(request: Plan["ticket"]) {
   };
 }
 
-function forecast(cost: number, recorded: number, limit: number) {
+function budgetRequest(mode: Mode, { ticket, shares }: ReturnType<typeof coordinate>,
+                       { recorded, limit }: Pick<Brief, "recorded" | "limit">) {
+  const cost = mode === "team" ? shares.Dana + shares.Cory : ticket.cents;
+  return { cost, recorded, limit };
+}
+
+function forecast({ cost, recorded, limit }: ReturnType<typeof budgetRequest>) {
   return { recorded, limit, remaining: limit - recorded - cost };
 }
 
 export function propose(brief: Brief, mode: Mode): Plan {
   const split = coordinate({ ...brief.ticket });
-  // In team mode the second role costs the proposed shares it receives.
-  const cost = mode === "team" ? split.shares.Dana + split.shares.Cory : brief.ticket.cents;
-  return { mode, ...split, budget: forecast(cost, brief.recorded, brief.limit) };
+  return { mode, ...split, budget: forecast(budgetRequest(mode, split, brief)) };
+}
+
+// Keep what the reviewer received separate from the source figures. A
+// revised limit or an incorrect practice handoff can make the two differ.
+export function inspectPlan(brief: Brief, plan: Plan) {
+  const { ticket, shares, approvals, budget, mode } = plan;
+  return {
+    mode,
+    allocation: { ticket, shares, approvals },
+    forecast: { input: budgetRequest(mode, plan, budget), remaining: budget.remaining },
+    check: { source: brief, issues: discrepancies(brief, plan) },
+  };
 }
 
 // Reconcile from the original brief, independently of the planner's rounding

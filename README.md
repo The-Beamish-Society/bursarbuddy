@@ -54,6 +54,8 @@ Ask “What did I spend on groceries in November?” and follow with “And Dece
 
 In **Review split**, compare **Buddy only** with **Team review**. Expand the plan to see the arithmetic and the projected monthly budget. Team review simulates a split coordinator, budget reviewer and independent check. The app checks the bill, revision, shares, approval list and budget before accepting a draft. Replay keeps the original projection even if you edit the limit later.
 
+Try preparing a team draft, approving both roommates’ own shares and closing the review. Edit December’s limit to $1,500. Choose **Continue review** to see the forecast move from $212.18 left to $87.82 over budget. **Review updated budget** keeps both approvals and leaves the final decision to you. With **Buddy only**, the same edit displays a warning and leaves recording available.
+
 Try **Compare months** or **Show a breakdown**. Open **Show calculation** to inspect the amounts behind an answer. December is a partial month ending on the 18th.
 
 ### Optional local model
@@ -69,6 +71,8 @@ In model mode, familiar questions still run in the browser. For other wording th
 Use `make buddy-off` to stop the model and keep the dashboard running, or `docker compose --profile buddy down` to stop the stack. The standalone HTML file and the standard Compose stack work without the model.
 
 ### Practice and replay
+
+In **Replay**, select any step in a split and open **Compare outcomes**. See which combinations of approval rule and review mode would have been ready with the choices made so far. **Download decision** saves that split through the selected step. Use **Check a decision file** in another browser to reproduce the decision offline without adding it to the ledger. The [teaching guide](docs/practice.md#reproduce-one-split) also covers the command-line checker.
 
 **Practice** offers four handoffs to review, including a correct proposal that would put the apartment over budget. Each uses an isolated ledger. **Download results** saves a JSON report that can be reproduced from the recorded choices. See the [teaching guide](docs/practice.md) for discussion prompts, expected outcomes and the replay command.
 

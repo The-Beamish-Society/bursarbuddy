@@ -34,14 +34,19 @@ const sequence = z.number().int().nonnegative();
 const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("budget"), month: z.enum(periodKeys), cents: z.number().int().min(1).max(9999999) }),
   z.object({ type: z.literal("add"), expense: inputSchema, through: z.enum(periodKeys).optional() }),
-  z.object({ type: z.literal("draft"), id: z.string(), rule: z.enum(["own", "every"]), plan: planSchema.optional() }),
+  z.object({ type: z.literal("draft"), id: z.string(), rule: z.enum(["own", "every"]), plan: planSchema.optional(),
+    workflow: z.union([z.literal(1), z.literal(2)]).optional() }),
+  z.object({ type: z.literal("refresh"), draft: sequence, revision: sequence }),
   z.object({ type: z.literal("approval"), draft: sequence, by: person, share: person, approved: z.boolean() }),
   z.object({ type: z.literal("cancel"), draft: sequence }),
   z.object({ type: z.literal("record"), draft: sequence }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
 type Approval = { by: Person; share: Person; approved: boolean };
-export type Draft = { id: string; number: number; rule: Rule; approvals: Approval[]; plan: Plan };
+export type Draft = {
+  id: string; number: number; rule: Rule; approvals: Approval[]; plan: Plan;
+  month: Month; workflow: 1 | 2;
+};
 type Step = { title: string; detail: string; id: string; change: number; plan?: Plan };
 export type Ledger = {
   expenses: Expense[];
@@ -129,6 +134,17 @@ export function ready(draft: Draft) {
   return draft.approvals.every(approval => approval.approved);
 }
 
+// Only one bill can be under review. Nothing else can post shared spending
+// while it is open, so only a change to this month's limit affects the forecast.
+export function needsReview(draft: Draft, budgets: Ledger["budgets"]) {
+  return draft.workflow === 2 && draft.plan.mode === "team" && draft.plan.budget.limit !== budgets[draft.month];
+}
+
+export function approvalTitle({ by, share, approved }: Approval) {
+  return by + (approved ? " approved " : " withdrew approval for ") +
+    (share === by ? "their own" : share + "’s") + " share";
+}
+
 export function compareApprovals(draft: Draft) {
   const approved = draft.approvals.filter(a => a.approved);
   if (approved.filter(a => a.by === a.share).length < 2) {
@@ -167,7 +183,8 @@ export function initialLedger(): Ledger {
 
 // The ledger and timeline are two views of the same sequence. An invalid or stale
 // command produces neither a ledger edit nor a misleading entry in the timeline.
-export function apply(ledger: Ledger, action: Action): Ledger {
+export function apply(ledger: Ledger, command: Action): Ledger {
+  const action = command.type === "draft" && !command.workflow ? { ...command, workflow: 2 as const } : command;
   let { draft, expenses, budgets } = ledger;
   const number = ledger.actions.length;
   function next(id: string, title: string, detail: string, change = 0, plan?: Plan): Ledger {
@@ -212,7 +229,9 @@ export function apply(ledger: Ledger, action: Action): Ledger {
     const result = planSchema.safeParse(action.plan ?? propose(brief, "solo"));
     if (!result.success || discrepancies(brief, result.data).length) return ledger;
     const plan = result.data;
-    draft = { id: bill.id, number, rule: action.rule, approvals: required(action.rule), plan };
+    const workflow = action.workflow ?? 2;
+    draft = { id: bill.id, number, rule: action.rule, approvals: required(action.rule), plan,
+      month: bill.date.slice(0, 7) as Month, workflow };
     return next(bill.id, plan.mode === "team" ? "Team reviewed the split" : "Buddy prepared a split", rules[action.rule] +
       " Dana’s share is " + money(plan.shares.Dana) + " and Cory’s is " + money(plan.shares.Cory) + ".", 0, plan);
   }
@@ -224,17 +243,28 @@ export function apply(ledger: Ledger, action: Action): Ledger {
     draft = { ...draft, approvals: draft.approvals.map(a =>
       a === target ? { ...a, approved: action.approved } : a) };
     const count = draft.approvals.filter(a => a.approved).length;
-    return next(id, action.by + (action.approved ? " approved " : " withdrew approval for ") +
-      (action.share === action.by ? "their own" : action.share + "’s") + " share",
-      count + " of " + draft.approvals.length + " approvals. " + (ready(draft)
-        ? "Ready for your final confirmation. " : "The split is still on hold. ") + compareApprovals(draft));
+    return next(id, approvalTitle(action),
+      count + " of " + draft.approvals.length + " approvals. " + (needsReview(draft, budgets)
+        ? "Review the updated budget before recording. " : ready(draft)
+          ? "Ready for your final confirmation. " : "The split is still on hold. ") + compareApprovals(draft));
   }
   if (action.type === "cancel") {
     draft = null;
     return next(id, "Draft cancelled", "Approvals were cleared. The bill is still waiting for a split.");
   }
   const bill = expenses.find(item => item.id === id && item.kind === "pending");
-  if (action.type !== "record" || !bill || !ready(draft)) return ledger;
+  if (!bill) return ledger;
+  if (action.type === "refresh") {
+    if (action.revision !== number || !needsReview(draft, budgets)) return ledger;
+    const brief = splitBrief(ledger, bill, draft.rule);
+    const plan = propose(brief, draft.plan.mode);
+    if (discrepancies(brief, plan).length) return ledger;
+    const previous = draft.plan.budget.remaining;
+    draft = { ...draft, plan };
+    return next(id, "Budget reviewed", "The forecast changed from " + marginText(previous) + " to " +
+      marginText(plan.budget.remaining) + ". Shares and approvals stayed the same.", 0, plan);
+  }
+  if (action.type !== "record" || !ready(draft) || needsReview(draft, budgets)) return ledger;
   expenses = expenses.map(item => item.id === id ? { ...item, kind: "shared" } : item);
   draft = null;
   return next(id, "Split recorded", bill.payer + " paid " + money(bill.cents) + ". " +
@@ -248,6 +278,8 @@ export function restore(raw: string | null): Ledger {
   const actions = z.array(actionSchema).parse(JSON.parse(raw));
   let ledger = initialLedger();
   for (const action of actions) {
+    // Older team reviews treated a changed forecast as advisory throughout.
+    if (action.type === "draft" && action.plan?.mode === "team" && !action.workflow) action.workflow = 1;
     const updated = apply(ledger, action);
     if (updated === ledger) throw new Error("Invalid activity sequence");
     ledger = updated;

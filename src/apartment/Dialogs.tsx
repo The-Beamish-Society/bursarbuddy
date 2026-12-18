@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { ArrowRight, Check, ChevronRight, History, RotateCcw, X } from "lucide-react";
 import { Avatar } from "./Art";
 import { ModePicker, PlanReview } from "./PlanReview";
-import { discrepancies, propose, type Mode } from "./split";
+import { inspectPlan, propose, type Mode } from "./split";
 import {
   categories, compareApprovals, dayLabel, firstDay, inputSchema, lastDay, marginText, money, monthlyDates, other, parseCents, people, periodLabel,
-  ready, rules, shareOf, splitBrief, type Action, type Expense, type Ledger, type Month, type Rule,
+  needsReview, ready, rules, shareOf, splitBrief, type Action, type Expense, type Ledger, type Month, type Rule,
 } from "./ledger";
 
 export function Dialog({ title, children, close }: {
@@ -126,9 +126,12 @@ export function ExpenseDialog({ expense, ledger, initialRule = "own", dispatch, 
   const active = draft?.id === expense.id ? draft : null;
   const pending = expense.kind === "pending";
   const brief = splitBrief(ledger, expense, active?.rule ?? rule);
-  const plan = propose(brief, mode);
-  const issues = discrepancies(brief, plan);
+  const plan = propose(brief, active?.plan.mode ?? mode);
+  const review = inspectPlan(brief, plan);
+  const issues = review.check.issues;
   const count = active?.approvals.filter(a => a.approved).length ?? 0;
+  const held = active && needsReview(active, ledger.budgets);
+  const canRecord = active && ready(active) && !held;
   return <Dialog title={active ? "Review approvals" : pending ? "Review split" : "Expense details"} close={close}>
     <div className="stack">
       <div className="receipt row">
@@ -152,7 +155,8 @@ export function ExpenseDialog({ expense, ledger, initialRule = "own", dispatch, 
             <span>{rules[value]}</span>
           </label>)}
         </fieldset>
-        {issues.length ? <p role="alert">{issues.map(issue => issue.message).join(" ")}</p> : <PlanReview plan={plan} date={expense.date}/>}
+        {issues.length ? <p role="alert">{issues.map(issue => issue.message).join(" ")}</p> :
+          <PlanReview review={review} date={expense.date}/>}
         <p className="muted small">You’ll play both roommates. Preparing a draft won’t change balances.</p>
         <button className="primary" disabled={issues.length > 0} onClick={() => dispatch({ type: "draft", id: expense.id, rule, plan })}>
           Prepare split <ArrowRight/></button>
@@ -164,10 +168,16 @@ export function ExpenseDialog({ expense, ledger, initialRule = "own", dispatch, 
       {active && <>
         <div className="rule"><strong>{rules[active.rule]}</strong>
           <p className="muted small">Simulate the roommates’ choices below. Closing this window saves your progress.</p></div>
-        <PlanReview plan={active.plan} date={expense.date}/>
-        {active.plan.budget.limit !== brief.limit && <p className="small" role="status">
-          The budget changed after this plan. Recording now would leave the month with {marginText(plan.budget.remaining)}.
-        </p>}
+        <PlanReview review={inspectPlan({ ...brief, ticket: { ...brief.ticket, revision: active.plan.ticket.revision } },
+          active.plan)} previous={active.plan.budget.limit !== brief.limit} date={expense.date}/>
+        {active.plan.budget.limit !== brief.limit && <div className="budget-change small">
+          <div role="status"><strong>The budget changed from {money(active.plan.budget.limit)} to {money(brief.limit)}.</strong>
+            <p>New forecast · {marginText(plan.budget.remaining)}. Your shares and approvals stay the same.</p>
+          </div>
+          {held && <button className="secondary" onClick={() =>
+            dispatch({ type: "refresh", draft: active.number, revision: brief.ticket.revision })}>
+            <RotateCcw/> Review updated budget</button>}
+        </div>}
         <div>
           {active.approvals.map(({ by, share, approved }) =>
             <label className="check-row approval" key={by + share}>
@@ -177,12 +187,13 @@ export function ExpenseDialog({ expense, ledger, initialRule = "own", dispatch, 
             </label>)}
         </div>
         <div className="small muted" role="status">
-          <strong>{count} of {active.approvals.length} approvals · {ready(active) ? "Ready to record" : "On hold"}</strong>
+          {ledger.actions.at(-1)?.type === "refresh" && <p>Budget reviewed · {marginText(active.plan.budget.remaining)}.</p>}
+          <strong>{count} of {active.approvals.length} approvals · {held ? "Budget review needed" : canRecord ? "Ready to record" : "On hold"}</strong>
           <p>{compareApprovals(active)}</p>
         </div>
         <footer>
           <button className="text-button" onClick={() => dispatch({ type: "cancel", draft: active.number })}>Cancel draft</button>
-          <button className="primary" disabled={!ready(active)} onClick={() => dispatch({ type: "record", draft: active.number })}>
+          <button className="primary" disabled={!canRecord} onClick={() => dispatch({ type: "record", draft: active.number })}>
             <Check/> Record split</button>
         </footer>
       </>}

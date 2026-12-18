@@ -75,7 +75,7 @@ export default function Dashboard({ offline = false, modelAvailable = false }: {
     setLedger(updated);
     if (view === "Replay") setReplayFrom(updated.steps.length - 1);
     setNotice("");
-    if (action.type === "approval" || action.type === "draft") return;
+    if (action.type === "approval" || action.type === "draft" || action.type === "refresh") return;
     close();
     if (view === "Replay") setView("Overview");
     if (action.type === "record") {
