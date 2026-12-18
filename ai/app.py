@@ -12,6 +12,11 @@ MODEL_API_BASE = os.environ.get("MODEL_API_BASE")
 MODEL_API_KEY = os.environ.get("MODEL_API_KEY", "sk-local-dev-not-a-real-key")
 
 
+@app.get("/health")
+def health():
+    return jsonify({"status": "ok"})
+
+
 @app.route("/summarize", methods=["POST"])
 def summarize():
     try:

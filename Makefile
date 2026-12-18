@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint test check demo
+.PHONY: help setup lint test check demo browser smoke
 
 help: ## Show available development commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "make %-6s %s\n", $$1, $$2 }' Makefile
@@ -17,6 +17,13 @@ test: ## Run the ledger and offline account summary tests
 
 demo: ## Build the self-contained Apartment 4B HTML file
 	npm run demo
+
+browser: demo ## Exercise the standalone edition in Chromium
+	node --test tests/browser.mjs
+
+smoke: ## Start the local stack and exercise the Next.js edition in Chromium
+	docker compose up --build --wait --wait-timeout 150
+	WEB=1 node --test tests/browser.mjs
 
 check: lint test demo ## Verify both the offline edition and the Next.js app
 	NEXT_TELEMETRY_DISABLED=1 npm run build

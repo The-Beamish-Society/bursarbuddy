@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright";
+
+const web = process.env.WEB === "1";
+const url = web ? "http://127.0.0.1:3000/" : pathToFileURL("build/Apartment-4B.html").href;
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser?.close(); });
+
+async function workspace(t, width = 1280) {
+  const page = await browser.newPage({ viewport: { width, height: 910 }, offline: !web });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => {
+    if (new URL(request.url()).origin !== new URL(url).origin) errors.push(request.url());
+  });
+  page.setDefaultTimeout(10000);
+  t.after(async () => {
+    await page.close();
+    assert.deepEqual(errors, []);
+  });
+  await page.goto(url, { timeout: 60000 });
+  await page.waitForSelector(".workspace:not([inert])");
+  return {
+    page,
+    click: name => page.getByRole("button", { name, exact: true }).click(),
+    check: name => page.getByRole("checkbox", { name, exact: true }).check(),
+    total: () => page.locator(".total").innerText(),
+    fits: async () => assert.equal(await page.evaluate(() =>
+      [document.documentElement, ...document.querySelectorAll("dialog[open]")].every(e => e.scrollWidth <= e.clientWidth)
+    ), true, "page and dialogs must fit without horizontal scrolling"),
+  };
+}
+
+test("both approval rules, reload and a single recording", async t => {
+  const { page, click, check, total, fits } = await workspace(t);
+  assert.equal(await total(), "$1,503.50");
+  await click("Review split");
+  await page.getByRole("radio", { name: /both shares/ }).check();
+  await click("Prepare split");
+  await check("Dana approves their own share");
+  await check("Cory approves their own share");
+  const record = page.getByRole("button", { name: "Record split" });
+  assert.equal(await record.isDisabled(), true);
+  await fits();
+  await page.reload();
+  await click("Continue review");
+  await page.getByText(/2 of 4 approvals/).waitFor();
+  await click("Cancel draft");
+  await click("Review split");
+  await click("Prepare split");
+  await check("Dana approves their own share");
+  await check("Cory approves their own share");
+  assert.equal(await total(), "$1,503.50");
+  await click("Record split");
+  assert.equal(await total(), "$1,587.82");
+  await click("View replay");
+  await page.locator(".replay-detail").getByText("Split recorded").waitFor();
+  await click("Previous");
+  assert.match(await page.locator(".replay-detail").innerText(), /Ready for your final confirmation/);
+  await click("Overview");
+  await page.reload();
+  await page.waitForSelector(".workspace:not([inert])");
+  assert.equal(await total(), "$1,587.82");
+  await click("Reset demo");
+  await page.getByRole("dialog").getByRole("button", { name: "Reset demo" }).click();
+  assert.equal(await total(), "$1,503.50");
+});
+
+test("phone layout, a changed budget and a new bill", async t => {
+  const { page, click, fits, total } = await workspace(t, 360);
+  await fits();
+  await click("Edit");
+  await page.getByLabel(/December 2026 limit/).fill("1550.00");
+  await click("Save budget");
+  await page.getByText("$46.50 left").waitFor();
+  await click("Add expense");
+  await page.getByLabel("Description").fill("Farmers market");
+  await page.getByLabel("Amount ($)").fill("12.71");
+  await page.getByLabel("Paid by").selectOption("Cory");
+  await fits();
+  await page.getByRole("dialog").getByRole("button", { name: "Add expense" }).click();
+  assert.equal(await total(), "$1,503.50");
+  await click("Expenses");
+  await page.getByLabel("Search expenses").fill("farmers");
+  await page.locator("button.expense").click();
+  await fits();
+  const text = await page.getByRole("dialog").innerText();
+  assert.match(text, /\$6\.35/);
+  assert.match(text, /\$6\.36/);
+  await page.keyboard.press("Escape");
+  await click("Roommates");
+  await fits();
+});

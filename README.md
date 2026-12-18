@@ -54,6 +54,8 @@ The original database-backed routes remain available through **Local demo** in t
 
 Run `make check` for type checking, ledger and summary tests, the standalone build and the Next.js production build. These checks do not require a running database. The React dashboard is shared between both editions. `src/apartment/ledger.ts` defines the initial data, approval decisions and replay history.
 
+For the browser checks, install the matching Chromium build once with `npx --no-install playwright install chromium --only-shell`. Run `make browser` to test the standalone file with networking disabled. Run `make smoke` to build Compose, wait for healthy services and run the same checks against [the local web app](http://127.0.0.1:3000). The stack stays available until you run `docker compose down`. Both commands use fresh browser profiles.
+
 ## License
 
 [MIT](LICENSE) with the training warning included in the license header.
