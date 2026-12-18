@@ -299,3 +299,14 @@ body:has(.apartment) { margin: 0; background: #f6f6fb; }
 .apartment .plan-details p { padding-left: 13px; border-left: 2px solid #d9d2fd; }
 .apartment .plan-details strong { display: block; color: var(--ink); }
 .apartment .replay-detail .plan-review { margin-top: 15px; background: white; }
+.apartment .conversation { display: grid; gap: 17px; overflow-y: auto; max-height: min(410px, 47dvh); margin-top: 20px; padding: 3px; overscroll-behavior: contain; }
+.apartment .turn { display: grid; gap: 9px; justify-items: start; overflow-wrap: anywhere; }
+.apartment .prompt { background: var(--accent); color: white; padding: 10px 13px; max-width: 90%; justify-self: end; border-radius: 14px 14px 4px 14px; font-size: 14px; }
+.apartment .answer { padding: 13px; border-bottom-left-radius: 4px; }
+.apartment .answer .text-button { display: flex; margin-top: 10px; }
+.apartment .chat-change { padding: 12px; background: #e7f7ef; color: #21725b; border-radius: 12px; overflow-wrap: anywhere; }
+.apartment .bill-options { display: grid; gap: 7px; overflow: auto; max-height: 300px; padding: 4px; }
+.apartment .answer .bill-options { padding-top: 10px; max-height: none; }
+.apartment .bill-options button { display: flex; justify-content: space-between; text-align: left; color: var(--ink); background: #fff; border: 1px solid #e4def9; padding: 10px 12px; overflow-wrap: anywhere; }
+.apartment .bill-options button:hover { border-color: var(--accent); color: var(--accent); }
+.apartment .bill-options .small { display: block; font-weight: 450; }

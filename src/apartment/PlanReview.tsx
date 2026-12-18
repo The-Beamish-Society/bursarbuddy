@@ -1,5 +1,5 @@
 import { ChevronDown, GitBranch, UserRound, UsersRound } from "lucide-react";
-import { money, months } from "./ledger";
+import { marginText, money, months } from "./ledger";
 import type { Mode, Plan } from "./split";
 
 export function ModePicker({ mode, choose }: { mode: Mode; choose: (mode: Mode) => void }) {
@@ -7,10 +7,6 @@ export function ModePicker({ mode, choose }: { mode: Mode; choose: (mode: Mode) 
     <button aria-pressed={mode === "solo"} onClick={() => choose("solo")}><UserRound/> Buddy only</button>
     <button aria-pressed={mode === "team"} onClick={() => choose("team")}><UsersRound/> Team review</button>
   </div>;
-}
-
-export function marginText(cents: number) {
-  return money(Math.abs(cents)) + (cents < 0 ? " over budget" : " left");
 }
 
 export function PlanReview({ plan, date, expanded = false }: { plan: Plan; date: string; expanded?: boolean }) {

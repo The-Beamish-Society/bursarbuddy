@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronRight, History, RotateCcw, X } from "lucide-react";
 import { Avatar } from "./Art";
-import { ModePicker, PlanReview, marginText } from "./PlanReview";
+import { ModePicker, PlanReview } from "./PlanReview";
 import { discrepancies, propose, type Mode } from "./split";
 import {
-  categories, compareApprovals, dayLabel, firstDay, inputSchema, lastDay, money, other, parseCents, people,
+  categories, compareApprovals, dayLabel, firstDay, inputSchema, lastDay, marginText, money, other, parseCents, people,
   ready, rules, shareOf, splitBrief, type Action, type Expense, type Ledger, type Rule,
 } from "./ledger";
 
@@ -101,13 +101,13 @@ export function Shares({ expense }: { expense: Expense }) {
   </div>;
 }
 
-export function ExpenseDialog({ expense, ledger, dispatch, close, resume, replay }: {
-  expense: Expense; ledger: Ledger; dispatch: (action: Action) => void;
+export function ExpenseDialog({ expense, ledger, initialRule = "own", dispatch, close, resume, replay }: {
+  expense: Expense; ledger: Ledger; initialRule?: Rule; dispatch: (action: Action) => void;
   close: () => void; resume: () => void; replay?: () => void;
 }) {
   const { draft } = ledger;
   const [mode, setMode] = useState<Mode>("solo");
-  const [rule, setRule] = useState<Rule>("own");
+  const [rule, setRule] = useState<Rule>(initialRule);
   const active = draft?.id === expense.id ? draft : null;
   const pending = expense.kind === "pending";
   const brief = splitBrief(ledger, expense, active?.rule ?? rule);

@@ -1,11 +1,10 @@
 import { useState } from "react";
 import {
-  ArrowLeft, ArrowRight, ArrowUp, BookOpen, CheckCircle2, ChevronRight, CircleHelp, Coffee, History,
+  ArrowLeft, ArrowRight, BookOpen, ChevronRight, Coffee, History,
   House, Package, Pencil, Pizza, Search, ShoppingBasket, Wifi, Zap,
 } from "lucide-react";
-import { ApartmentArt, Avatar, Buddy } from "./Art";
+import { ApartmentArt, Avatar } from "./Art";
 import { PlanReview } from "./PlanReview";
-import { Shares } from "./Dialogs";
 import {
   balanceText, budgetFor, categories, dayLabel, money, months, people, periodKeys, shareOf, totals,
   type Expense, type Ledger, type Month,
@@ -82,78 +81,6 @@ export function Budget({ period, budgets, expenses, edit }: {
       {money(Math.abs(difference))} {difference < 0 ? "over" : "left"}
     </strong><span className="muted">of {money(limit)}</span></div>
   </section>;
-}
-
-type Question = "balance" | "share" | "approval" | "personal" | "split" | "history" | "help";
-function questionFor(text: string): Question {
-  if (/approv|rule|consent|confirm/i.test(text)) return "approval";
-  if (/personal|private|coffee|book/i.test(text)) return "personal";
-  if (/owe|balance|settle|paid/i.test(text)) return "balance";
-  if (/split|grocery|groceries|kroger|pending|prepare/i.test(text)) return "split";
-  if (/spend|spent|total|share|cost/i.test(text)) return "share";
-  if (/what changed|last|history|replay/i.test(text)) return "history";
-  return "help";
-}
-
-export function Assistant({ expenses, ledger, open, replay }: {
-  expenses: Expense[]; ledger: Ledger; open: Open; replay: () => void;
-}) {
-  const [message, setMessage] = useState("");
-  const [question, setQuestion] = useState<Question | null>(null);
-  const { draft, steps } = ledger;
-  const bill = draft ? ledger.expenses.find(e => e.id === draft.id) : expenses.find(e => e.kind === "pending");
-  const sum = totals(expenses);
-  const remaining = draft?.approvals.filter(a => !a.approved).length ?? 0;
-  const answers: Record<Question, string> = {
-    balance: balanceText(sum.balance) + ". You paid " + money(sum.paid) + " toward recorded bills. Your share is " +
-      money(sum.share) + ". Pending bills don’t count yet.",
-    share: "Your spending is " + money(sum.personal + sum.share) + " for this period. That’s " +
-      money(sum.share) + " in shared costs and " + money(sum.personal) + " in personal expenses.",
-    approval: "Own share needs two approvals. Every share needs four, because each person also reviews the other person’s share. You confirm the final entry.",
-    personal: "Your personal expenses total " + money(sum.personal) + " for this period. They don’t affect Cory’s balance.",
-    split: bill ? "I split the amount equally. If there’s a spare cent, the person who paid covers it. Use the review button to continue." :
-      "Add a shared expense to prepare a split. I’ll show you each share before anything is recorded.",
-    history: steps.length ? steps.at(-1)!.title + ". " + steps.at(-1)!.detail : "No decisions yet. Start with a shared bill.",
-    help: "I’m a local simulator. Ask me about your balance, spending, split, approval rules or last decision.",
-  };
-  return <aside className="panel assistant">
-    <div className="assistant-heading">
-      <Buddy/><div><h2>Buddy</h2><span className="muted small">Local split assistant</span></div>
-      <button className="icon-button" onClick={() => setQuestion("help")} aria-label="About Buddy"><CircleHelp/></button>
-    </div>
-    {bill ? <>
-      <p className="intro">{draft ? (remaining ? "Your draft is saved. Let’s finish the approvals." : "All approvals are in. You can record this split now.") :
-        "I found a bill to split. Here’s how it would look if you shared it equally."}</p>
-      <div className="split-preview">
-        <div className="row receipt">
-          <div><strong>{bill.title}</strong><p className="muted small">{dayLabel(bill.date)} · Paid by {bill.payer}</p></div>
-          <strong>{money(bill.cents)}</strong>
-        </div>
-        <Shares expense={bill}/>
-        <button className="primary" onClick={() => open(bill)}>{draft ? "Continue review" : "Review split"}<ArrowRight/></button>
-      </div>
-    </> : <div className="caught-up">
-      <CheckCircle2/><h3>You’re all caught up</h3>
-      <p>All shared bills for this period are recorded. {balanceText(sum.balance)}.</p>
-      {steps.length > 0 && <button className="secondary" onClick={replay}><History/> Decision replay</button>}
-    </div>}
-    <div className="questions">
-      {question && <div className="answer" role="status">{answers[question]}</div>}
-      <div className="suggestions">
-        <button onClick={() => setQuestion("balance")}>Who owes what?</button>
-        <button onClick={() => setQuestion("approval")}>Approval rules</button>
-      </div>
-      <form className="ask" onSubmit={e => {
-        e.preventDefault();
-        if (!message.trim()) return;
-        setQuestion(questionFor(message));
-        setMessage("");
-      }}>
-        <input value={message} onChange={e => setMessage(e.target.value)} aria-label="Ask Buddy" maxLength={160} placeholder="Ask Buddy…"/>
-        <button type="submit" aria-label="Send question" disabled={!message.trim()}><ArrowUp/></button>
-      </form>
-    </div>
-  </aside>;
 }
 
 export function Roommates({ expenses }: { expenses: Expense[] }) {

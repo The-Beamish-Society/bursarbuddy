@@ -119,3 +119,30 @@ test("team projection and the original handoff survive a budget edit", async t =
   assert.match(detail, /\$212\.18 left/);
   await fits();
 });
+
+test("a follow-up and a clarified bill lead to the requested approval rule", async t => {
+  const { page, click, fits } = await workspace(t, 375);
+  const ask = async text => {
+    await page.getByLabel("Ask Buddy").fill(text);
+    await click("Send question");
+    return page.locator(".answer").last().innerText();
+  };
+  assert.match(await ask("What did I spend on groceries last month?"), /\$45\.42/);
+  assert.match(await ask("And December?"), /\$28\.25/);
+  await click("Add expense");
+  await page.getByLabel("Description").fill("Market basket");
+  await page.getByLabel("Amount ($)").fill("16.45");
+  await page.getByRole("dialog").getByRole("button", { name: "Add expense" }).click();
+  await click("Dismiss notification");
+  assert.match(await ask("Split the bill under the every share rule"), /Which one/);
+  assert.match(await ask("Kroger"), /both shares/);
+  await page.locator(".answer").last().getByRole("button", { name: /Kroger/ }).click();
+  assert.equal(await page.getByRole("radio", { name: /both shares/ }).isChecked(), true);
+  await click("Prepare split");
+  await click("Close");
+  await fits();
+  assert.equal(await page.locator(".conversation .bill-options").count(), 0);
+  await click("Clear conversation");
+  await click("Continue review");
+  assert.equal(await page.getByRole("checkbox").count(), 4);
+});

@@ -7,13 +7,14 @@ import {
 } from "lucide-react";
 import { Avatar, Brand } from "./Art";
 import { About, AddExpense, Dialog, EditBudget, ExpenseDialog } from "./Dialogs";
-import { Assistant, Budget, ExpenseList, OverviewCard, Replay, Roommates } from "./Views";
-import { apply, initialLedger, inPeriod, months, periodKeys, periodLabel, restore, storageKey, type Action, type Expense, type Month } from "./ledger";
+import { Assistant } from "./BuddyPanel";
+import { Budget, ExpenseList, OverviewCard, Replay, Roommates } from "./Views";
+import { apply, initialLedger, inPeriod, months, periodKeys, periodLabel, restore, storageKey, type Action, type Expense, type Month, type Rule } from "./ledger";
 import "./dashboard.css";
 
 const navigation = { Overview: LayoutGrid, Expenses: ReceiptText, Roommates: UsersRound, Replay: History };
 type View = keyof typeof navigation;
-type Modal = "about" | "add" | "budget" | "reset" | { expense: string } | null;
+type Modal = "about" | "add" | "budget" | "reset" | { expense: string; rule?: Rule } | null;
 
 export default function Dashboard({ offline = false }: { offline?: boolean }) {
   const [ledger, setLedger] = useState(initialLedger);
@@ -56,7 +57,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
     window.scrollTo(0, 0);
   }
   function close() { setModal(null); }
-  function open(expense: Expense) { setModal({ expense: expense.id }); }
+  function open(expense: Expense, rule?: Rule) { setModal({ expense: expense.id, rule }); }
 
   function dispatch(action: Action) {
     if (storage === "loading" || storage === "changed") return;
@@ -140,7 +141,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
             start={replayFrom} ledger={ledger} back={() => show("Overview")}/>}
         </div>
         <div className="column">
-          <Assistant key={period + round} expenses={expenses} ledger={ledger} open={open} replay={() => show("Replay")}/>
+          <Assistant key={period + round} period={period} expenses={expenses} ledger={ledger} open={open} replay={() => show("Replay")}/>
           {view === "Overview" && <Budget period={period} expenses={expenses} budgets={ledger.budgets} edit={() => setModal("budget")}/>}
         </div>
       </div>
@@ -163,7 +164,7 @@ export default function Dashboard({ offline = false }: { offline?: boolean }) {
           <button className="primary" onClick={reset}>Reset demo</button></footer>
       </div>
     </Dialog>}
-    {selected && <ExpenseDialog key={selected.id} expense={selected} ledger={ledger}
+    {selected && modal && typeof modal === "object" && <ExpenseDialog key={selected.id} expense={selected} ledger={ledger} initialRule={modal.rule}
       dispatch={dispatch} close={close} resume={() => setModal({ expense: ledger.draft!.id })}
       replay={ledger.steps.some(s => s.id === selected.id)
         ? () => show("Replay", ledger.steps.map(s => s.id).lastIndexOf(selected.id)) : undefined}/>}

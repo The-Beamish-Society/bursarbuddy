@@ -53,6 +53,10 @@ export function money(cents: number) {
   return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
+export function marginText(cents: number) {
+  return money(Math.abs(cents)) + (cents < 0 ? " over budget" : " left");
+}
+
 export function parseCents(value: string): number | null {
   const match = /^(\d{1,5})(?:\.(\d{1,2}))?$/.exec(value.trim());
   if (!match) return null;
